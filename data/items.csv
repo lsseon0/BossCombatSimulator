@@ -1,0 +1,70 @@
+item_id,item_name,item_type,slot,class_type,armor_group,attack_bonus,defense_bonus,stamina_cost_mult,attack_speed_mult,special_effect,description
+hunter_bow_basic,Hunter's Bow,weapon,weapon,Hunter,,10,0,1.0,1.0,none,A reliable bow for balanced combat
+hunter_bow_rapid,Swift Hunter Bow,weapon,weapon,Hunter,,5,0,0.8,1.3,attack_speed,Sacrifices power for rapid shots
+hunter_bow_heavy,Heavy War Bow,weapon,weapon,Hunter,,20,0,1.3,0.8,critical,Devastating arrows but slower to draw
+warrior_sword_basic,Warrior's Blade,weapon,weapon,Warrior,,15,0,1.0,1.0,none,A fierce sword for aggressive fighters
+warrior_sword_flame,Flamebrand Sword,weapon,weapon,Warrior,,18,0,1.1,1.0,fire_damage,Engulfed in flames that burn enemies
+warrior_sword_execute,Executioner's Greatsword,weapon,weapon,Warrior,,25,0,1.4,0.7,execute,Massive damage but very slow
+knight_sword_basic,Knight's Longsword,weapon,weapon,Knight,,12,0,1.0,1.0,none,A balanced blade for defensive warriors
+knight_sword_holy,Holy Avenger,weapon,weapon,Knight,,10,0,0.9,1.0,heal_on_hit,Restores HP with each strike
+knight_sword_shield,Sword and Board,weapon,weapon,Knight,,8,5,0.8,1.1,defense,Grants additional defense in combat
+rogue_dagger_basic,Rogue's Dagger,weapon,weapon,Rogue,,8,0,0.8,1.2,none,Quick strikes for agile assassins
+rogue_dagger_poison,Venomfang Daggers,weapon,weapon,Rogue,,6,0,0.7,1.3,poison,Poisons enemies over time
+rogue_dagger_crit,Shadow Piercer,weapon,weapon,Rogue,,12,0,0.9,1.1,critical,High critical strike chance
+berserker_axe_basic,Berserker's Axe,weapon,weapon,Berserker,,20,0,1.2,0.9,none,Raw power for brutal warriors
+berserker_axe_rage,Rage Cleaver,weapon,weapon,Berserker,,25,0,1.0,0.8,damage_on_low_hp,More damage at low HP
+berserker_axe_lifesteal,Bloodthirster Axe,weapon,weapon,Berserker,,18,0,1.3,0.9,lifesteal,Steals HP from enemies
+tank_hammer_basic,Tank's Warhammer,weapon,weapon,Tank,,10,0,1.1,0.8,none,Slow but devastating strikes
+tank_hammer_stun,Earthshaker Hammer,weapon,weapon,Tank,,8,0,1.0,0.7,stun,Can stun enemies briefly
+tank_hammer_shield,Fortress Mace,weapon,weapon,Tank,,6,3,0.9,0.9,defense,Extra defense while equipped
+glasscannon_staff_basic,Glass Cannon Staff,weapon,weapon,Glass Cannon,,25,0,1.3,1.0,none,Extreme magical damage
+glasscannon_staff_burst,Cataclysm Rod,weapon,weapon,Glass Cannon,,35,0,1.5,0.8,burst_damage,Devastating bursts of power
+glasscannon_staff_drain,Soul Drain Staff,weapon,weapon,Glass Cannon,,22,0,1.2,1.1,mana_drain,Drains stamina to deal more damage
+speedster_rapier_basic,Speedster's Rapier,weapon,weapon,Speedster,,10,0,0.7,1.3,none,Lightning-fast piercing attacks
+speedster_rapier_lightning,Thunderstrike Rapier,weapon,weapon,Speedster,,12,0,0.8,1.4,lightning_damage,Electrifies enemies with each hit
+speedster_rapier_dash,Phantom Blade,weapon,weapon,Speedster,,8,0,0.6,1.5,dodge_bonus,Increases dodge effectiveness
+iron_helmet,Iron Helmet,armor,helmet,All,iron_set,0,15,1.0,1.0,none,Solid iron protection for the head
+iron_armor,Iron Chestplate,armor,armor,All,iron_set,0,40,1.0,1.0,none,Heavy iron chest protection
+iron_pants,Iron Greaves,armor,pants,All,iron_set,0,30,1.0,1.0,none,Iron leg protection
+iron_gloves,Iron Gauntlets,armor,gloves,All,iron_set,0,10,1.0,1.0,none,Iron hand protection
+iron_boots,Iron Boots,armor,boots,All,iron_set,0,10,1.0,1.0,none,Heavy iron footwear
+knight_helmet,Knight's Helm,armor,helmet,Knight,knight_set,0,20,1.0,1.0,none,Noble helmet blessed with holy power
+knight_armor,Knight's Plate,armor,armor,Knight,knight_set,0,50,1.0,1.0,none,Blessed heavy armor
+knight_pants,Knight's Leg Guards,armor,pants,Knight,knight_set,0,35,1.0,1.0,none,Noble leg protection
+knight_gloves,Knight's Gauntlets,armor,gloves,Knight,knight_set,0,12,1.0,1.0,none,Blessed hand guards
+knight_boots,Knight's Sabatons,armor,boots,Knight,knight_set,0,12,1.0,1.0,none,Heavy blessed boots
+berserker_helmet,Berserker's Helm,armor,helmet,Berserker,berserker_set,0,10,1.0,1.0,none,Wild helmet enhancing fury
+berserker_armor,Berserker's Vest,armor,armor,Berserker,berserker_set,0,30,1.0,1.0,none,Light armor for rage
+berserker_pants,Berserker's Leggings,armor,pants,Berserker,berserker_set,0,25,1.0,1.0,none,Flexible leg guards
+berserker_gloves,Berserker's Wraps,armor,gloves,Berserker,berserker_set,0,8,1.0,1.0,none,Light hand wraps
+berserker_boots,Berserker's Treads,armor,boots,Berserker,berserker_set,0,8,1.0,1.0,none,Light boots for mobility
+warrior_helmet,Warrior's Helm,armor,helmet,Warrior,warrior_set,0,12,1.0,1.0,none,Battle-tested helmet
+warrior_armor,Warrior's Cuirass,armor,armor,Warrior,warrior_set,0,35,1.0,1.0,none,Worn chest armor of champions
+warrior_pants,Warrior's Greaves,armor,pants,Warrior,warrior_set,0,28,1.0,1.0,none,Strong leg protection
+warrior_gloves,Warrior's Grips,armor,gloves,Warrior,warrior_set,0,10,1.0,1.0,none,Strong gauntlets
+warrior_boots,Warrior's Boots,armor,boots,Warrior,warrior_set,0,10,1.0,1.0,none,Durable combat boots
+hunter_helmet,Hunter's Hood,armor,helmet,Hunter,hunter_set,0,8,1.0,1.0,none,Lightweight hood for precision
+hunter_armor,Hunter's Vest,armor,armor,Hunter,hunter_set,0,20,1.0,1.0,none,Light leather vest
+hunter_pants,Hunter's Leggings,armor,pants,Hunter,hunter_set,0,18,1.0,1.0,none,Flexible leg guards
+hunter_gloves,Hunter's Bracers,armor,gloves,Hunter,hunter_set,0,6,1.0,1.0,none,Leather wrist guards
+hunter_boots,Hunter's Boots,armor,boots,Hunter,hunter_set,0,6,1.0,1.0,none,Silent footwear
+rogue_helmet,Shadow Mask,armor,helmet,Rogue,rogue_set,0,5,1.0,1.0,none,Silent mask for assassins
+rogue_armor,Shadow Cloak,armor,armor,Rogue,rogue_set,0,15,1.0,1.0,none,Dark cloak for stealth
+rogue_pants,Shadow Pants,armor,pants,Rogue,rogue_set,0,12,1.0,1.0,none,Silent leg wraps
+rogue_gloves,Shadow Grips,armor,gloves,Rogue,rogue_set,0,5,1.0,1.0,none,Thin gloves for dexterity
+rogue_boots,Shadow Steps,armor,boots,Rogue,rogue_set,0,5,1.0,1.0,none,Completely silent boots
+mage_helmet,Archmage's Circlet,armor,helmet,Glass Cannon,mage_set,0,6,1.0,1.0,none,Magical headpiece
+mage_armor,Archmage's Robes,armor,armor,Glass Cannon,mage_set,0,18,1.0,1.0,none,Robes infused with magic
+mage_pants,Archmage's Leggings,armor,pants,Glass Cannon,mage_set,0,15,1.0,1.0,none,Magical leg wraps
+mage_gloves,Archmage's Gloves,armor,gloves,Glass Cannon,mage_set,0,6,1.0,1.0,none,Spell-casting gloves
+mage_boots,Archmage's Shoes,armor,boots,Glass Cannon,mage_set,0,6,1.0,1.0,none,Lightweight magical footwear
+tank_helmet,Fortress Helm,armor,helmet,Tank,tank_set,0,25,1.0,1.0,none,Impenetrable helmet
+tank_armor,Fortress Plate,armor,armor,Tank,tank_set,0,60,1.0,1.0,none,Massive chest protection
+tank_pants,Fortress Greaves,armor,pants,Tank,tank_set,0,40,1.0,1.0,none,Heavy leg armor
+tank_gloves,Fortress Gauntlets,armor,gloves,Tank,tank_set,0,15,1.0,1.0,none,Crushing hand protection
+tank_boots,Fortress Sabatons,armor,boots,Tank,tank_set,0,15,1.0,1.0,none,Immovable footwear
+speed_helmet,Lightning Circlet,armor,helmet,Speedster,speed_set,0,7,1.0,1.0,none,Crackling headband
+speed_armor,Lightning Vest,armor,armor,Speedster,speed_set,0,18,1.0,1.0,none,Electrified light armor
+speed_pants,Lightning Leggings,armor,pants,Speedster,speed_set,0,15,1.0,1.0,none,Swift leg guards
+speed_gloves,Lightning Grips,armor,gloves,Speedster,speed_set,0,7,1.0,1.0,none,Shocking hand wraps
+speed_boots,Lightning Treads,armor,boots,Speedster,speed_set,0,7,1.0,1.0,none,Ultra-fast boots

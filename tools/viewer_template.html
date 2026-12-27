@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soulslike Boss Fight — 전투 리플레이</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ee; --border: #e2e2de;
+    --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8a8a;
+    --player: #257de0; --boss: #f47230; --aqua: #00a888;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --lethal: #8e2bd6;
+    --good-ink: #006c10; --warning-ink: #8a5a00; --critical-ink: #b3262a; --lethal-ink: #6b1fa6;
+    --good-bg: #e8f6ea; --warning-bg: #fff5dc; --critical-bg: #fdeaea; --lethal-bg: #f3e8fc;
+    --arena: #fbfbfa; --grid: #ececea;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2f2f2f;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+      --player: #338ced; --boss: #e76624; --aqua: #00b894;
+      --good-ink: #5fd46f; --warning-ink: #fbc54a; --critical-ink: #f07a7a; --lethal-ink: #c98af5;
+      --good-bg: #13301a; --warning-bg: #352a10; --critical-bg: #3a1616; --lethal-bg: #2c1640;
+      --arena: #151515; --grid: #232323;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+         font: 14px/1.5 "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; }
+  header h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+  .mono, code { font-family: var(--mono); font-size: 12px; }
+
+  .pick { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0 12px; }
+  .pick label { font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 3px; }
+  select, button { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1);
+                   border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--text-tertiary); }
+  button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+          padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .chip.win { background: var(--good-bg); color: var(--good-ink); }
+  .chip.loss { background: var(--critical-bg); color: var(--critical-ink); }
+  .chip.timeout { background: var(--warning-bg); color: var(--warning-ink); }
+  .chip.neutral { background: var(--surface-2); color: var(--text-secondary); font-weight: 500; }
+  .spacer { flex: 1; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; }
+  @media (max-width: 980px) { .main { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; }
+  .stage { position: relative; padding: 0; overflow: hidden; }
+  #arena { display: block; width: 100%; aspect-ratio: 16 / 10; background: var(--arena); }
+
+  .transport { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .transport .time { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); min-width: 108px; text-align: right; }
+  .speeds { display: flex; gap: 2px; }
+  .speeds button { padding: 4px 8px; font-size: 12px; }
+  .scrub { position: relative; flex: 1; min-width: 200px; height: 28px; }
+  #marks { position: absolute; left: 0; right: 0; top: 0; height: 28px; width: 100%; pointer-events: none; }
+  #seek { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+  #play { width: 74px; font-weight: 600; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .unit { padding: 14px 16px; }
+  .unit h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .bar { position: relative; height: 12px; background: var(--surface-2); border-radius: 4px; margin: 8px 0 2px; overflow: hidden; }
+  .bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width .08s linear; }
+  .bar .tick { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--surface-1); }
+  .bar.thin { height: 7px; }
+  .barlabel { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); font-family: var(--mono); }
+  .kv { display: grid; grid-template-columns: 74px 1fr; gap: 4px 8px; margin-top: 10px; font-size: 12.5px; }
+  .kv dt { color: var(--text-tertiary); }
+  .kv dd { margin: 0; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; letter-spacing: .02em; }
+  .tag.LOW { background: var(--warning-bg); color: var(--warning-ink); }
+  .tag.MEDIUM { background: var(--warning-bg); color: var(--warning-ink); }
+  .tag.HIGH { background: var(--critical-bg); color: var(--critical-ink); }
+  .tag.LETHAL { background: var(--lethal-bg); color: var(--lethal-ink); }
+  .tag.open { background: var(--good-bg); color: var(--good-ink); }
+  .tag.phase { background: var(--surface-2); color: var(--text-secondary); }
+  .tag.inv { background: var(--surface-2); color: var(--player); }
+
+  .log { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .loghead { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .loghead b { font-size: 13px; margin-right: auto; }
+  .loghead label { font-size: 11.5px; color: var(--text-secondary); display: flex; gap: 3px; align-items: center; }
+  #log { height: 300px; overflow-y: auto; padding: 6px 0; font-family: var(--mono); font-size: 11.5px; }
+  #log div { padding: 1px 12px 1px 10px; border-left: 3px solid transparent; display: grid; grid-template-columns: 42px 1fr; gap: 6px; }
+  #log div span:first-child { color: var(--text-tertiary); text-align: right; }
+  #log div.future { display: none; }
+  #log div.now { background: var(--surface-2); }
+  #log .k-tele { border-color: var(--warning); }
+  #log .k-boss { border-color: var(--boss); }
+  #log .k-hurt { border-color: var(--critical); color: var(--critical-ink); }
+  #log .k-parry { border-color: var(--aqua); }
+  #log .k-dodge { border-color: var(--player); }
+  #log .k-punish, #log .k-open, #log .k-heal { border-color: var(--good); }
+  #log .k-punish { color: var(--good-ink); }
+  #log .k-phase { border-color: var(--lethal); color: var(--lethal-ink); font-weight: 700; }
+  #log .k-ai, #log .k-fsm { color: var(--text-tertiary); }
+  #log.hide-ai .k-ai, #log.hide-fsm .k-fsm { display: none; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 16px; font-size: 12.5px; color: var(--text-secondary); margin-top: 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+  /* live mode */
+  .live { padding: 14px 16px; margin-top: 14px; }
+  .live h3 { margin: 0 0 2px; font-size: 15px; }
+  .live .hint { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 12px; }
+  .liverow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .liverow label { font-size: 12.5px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .liverow input[type=number] { width: 120px; }
+  .edits { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 700px) { .edits { grid-template-columns: 1fr; } }
+  .edits h4 { margin: 0 0 6px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .field { display: grid; grid-template-columns: 1fr 92px; align-items: center; gap: 8px; padding: 2px 0; font-size: 12.5px; }
+  .field span { color: var(--text-secondary); }
+  .field small { color: var(--text-tertiary); font-family: var(--mono); font-size: 11px; margin-left: 4px; }
+  input[type=number] { font: inherit; font-family: var(--mono); font-size: 12px; color: var(--text-primary); background: var(--surface-1);
+                       border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; width: 100%; }
+  input[type=number].changed { border-color: var(--player); background: var(--surface-2); font-weight: 700; }
+  button.primary { background: var(--player); border-color: var(--player); color: #fff; font-weight: 600; }
+  #busy { font-size: 12px; color: var(--text-tertiary); }
+  #history { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+  #history th { text-align: left; font-size: 11.5px; color: var(--text-secondary); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  #history td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  #history td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+  #history td.diff { font-family: var(--mono); font-size: 11.5px; color: var(--text-secondary); }
+  .wr { position: relative; height: 8px; width: 90px; background: var(--surface-2); border-radius: 4px; display: inline-block; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+  .wr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--player); border-radius: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .stat { background: var(--surface-2); border-radius: 8px; padding: 6px 8px; }
+  .stat .l { font-size: 11px; color: var(--text-tertiary); }
+  .stat .v { font-size: 16px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>전투 리플레이 — Boss (BT + FSM) vs Player AI</h1>
+    <p id="sub"></p>
+  </header>
+
+  <div class="pick">
+    <label>보스 <select id="selBoss"></select></label>
+    <label>캐릭터 <select id="selChar"></select></label>
+    <label id="wrapRun" hidden>판 <select id="selRun"></select></label>
+    <button id="rand" title="무작위 대진">🎲 무작위</button>
+    <span class="spacer"></span>
+    <span id="result" class="chip neutral"></span>
+  </div>
+
+  <div class="main">
+    <div>
+      <div class="card stage">
+        <canvas id="arena"></canvas>
+        <div class="transport">
+          <button id="play" aria-label="재생/일시정지">▶ 재생</button>
+          <div class="speeds" id="speeds"></div>
+          <div class="scrub"><canvas id="marks"></canvas><input id="seek" type="range" min="0" value="0" step="1" aria-label="시간"></div>
+          <span class="time" id="time"></span>
+        </div>
+      </div>
+      <div class="card legend">
+        <span><i class="sw" style="background:var(--player)"></i>플레이어</span>
+        <span><i class="sw" style="background:var(--boss)"></i>보스 (점선 = 공격 사거리)</span>
+        <span><i class="sw" style="background:var(--warning)"></i>예고 MEDIUM</span>
+        <span><i class="sw" style="background:var(--critical)"></i>예고 HIGH</span>
+        <span><i class="sw" style="background:var(--lethal)"></i>예고 LETHAL (패링 불가)</span>
+        <span><i class="sw" style="background:var(--good)"></i>보스 빈틈(반격 1.5배)</span>
+        <span><i class="sw" style="background:var(--aqua)"></i>패링</span>
+        <span>스크럽 바: <b style="color:var(--critical)">▮</b> 피격 <b style="color:var(--good)">▮</b> 반격 <b style="color:var(--lethal)">▮</b> 페이즈</span>
+        <span class="mono">Space 재생 · ←/→ 1초 · ,/. 한 틱</span>
+      </div>
+      <div class="card live" id="live" hidden>
+        <h3>실시간 계산</h3>
+        <p class="hint">값을 바꾸면 로컬 서버가 실제 Python 엔진(BT + FSM 보스, Player AI)으로 즉시 다시 싸웁니다. 바꾼 값은 이 화면에서만 쓰이고 CSV에는 저장되지 않습니다.</p>
+        <div class="liverow">
+          <label>AI 반응 성공률 <input type="range" id="ai" min="0" max="1" step="0.05" value="0.85"> <b class="mono" id="aiTxt">85%</b></label>
+          <label>시드 <input type="number" id="seed" min="1" step="1"></label>
+          <button id="newSeed" title="다른 난수로 같은 조건 재전투">🎲 새 시드</button>
+          <label><input type="checkbox" id="auto" checked> 바꾸면 자동 실행</label>
+        </div>
+        <div class="liverow">
+          <button class="primary" id="runBattle">⚔ 전투 실행</button>
+          <button id="runWr">📊 승률 측정</button>
+          <label><input type="number" id="wrN" value="50" min="5" max="500" step="5" style="width:70px"> 전</label>
+          <button id="resetStats">원래 값으로</button>
+          <span id="busy"></span>
+        </div>
+        <div class="edits">
+          <div><h4><i class="dot" style="background:var(--boss)"></i>보스 <span class="mono" id="editBossName"></span></h4><div id="bossFields"></div></div>
+          <div><h4><i class="dot" style="background:var(--player)"></i>캐릭터 <span class="mono" id="editCharName"></span></h4><div id="charFields"></div></div>
+        </div>
+        <table id="history" hidden>
+          <thead><tr><th>대진</th><th>바꾼 값</th><th>AI</th><th style="text-align:right">승률</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card unit">
+        <h3><i class="dot" style="background:var(--boss)"></i><span id="bName"></span><span class="chip neutral" id="bPhase" style="margin-left:auto"></span></h3>
+        <div class="bar"><i id="bHp" style="background:var(--boss)"></i><span class="tick" id="tick2"></span><span class="tick" id="tick3"></span></div>
+        <div class="barlabel"><span id="bHpTxt"></span><span>Phase 2 · 3 경계</span></div>
+        <dl class="kv">
+          <dt>BT 노드</dt><dd id="bBt"></dd>
+          <dt>FSM 상태</dt><dd id="bFsm"></dd>
+        </dl>
+        <div class="tags" id="bTags"></div>
+      </div>
+      <div class="card unit">
+        <h3><i class="dot" style="background:var(--player)"></i><span id="pName"></span><span class="chip neutral" id="pState" style="margin-left:auto"></span></h3>
+        <div class="bar"><i id="pHp" style="background:var(--player)"></i></div>
+        <div class="barlabel"><span id="pHpTxt"></span><span>HP</span></div>
+        <div class="bar thin"><i id="pSt" style="background:var(--aqua)"></i></div>
+        <div class="barlabel"><span id="pStTxt"></span><span>스태미나</span></div>
+        <div class="stats">
+          <div class="stat"><div class="l">회피</div><div class="v" id="sDodge">0</div></div>
+          <div class="stat"><div class="l">패링</div><div class="v" id="sParry">0</div></div>
+          <div class="stat"><div class="l">피격</div><div class="v" id="sHurt">0</div></div>
+          <div class="stat"><div class="l">반격</div><div class="v" id="sPunish">0</div></div>
+        </div>
+        <div class="tags" id="pTags"></div>
+      </div>
+      <div class="card log">
+        <div class="loghead">
+          <b>전투 로그</b>
+          <label><input type="checkbox" id="fAi" checked> AI 판단</label>
+          <label><input type="checkbox" id="fFsm" checked> FSM 전이</label>
+          <label><input type="checkbox" id="fFollow" checked> 따라가기</label>
+        </div>
+        <div id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const F = Object.fromEntries(DATA.fields.map((n, i) => [n, i]));
+let S = DATA.strings;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C = {};
+function readColors() {
+  for (const n of ["player","boss","aqua","good","warning","critical","lethal","arena","grid","text-primary","text-secondary","text-tertiary","surface-1","border"])
+    C[n] = css("--" + n);
+}
+readColors();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(); });
+
+$("#sub").textContent = `실제 Python 시뮬레이터(dt ${DATA.dt}s, Player AI 반응 성공률 ${DATA.ai * 100}%)로 기록한 ${DATA.battles.length}개 전투를 재생 · 생성 ${DATA.generated} · python tools/build_viewer.py`;
+
+// ---------- selection ----------
+const byKey = {};
+for (const b of DATA.battles) (byKey[b.b + "|" + b.c] ||= []).push(b);
+const bossIds = Object.keys(DATA.bosses).sort((a, b) => DATA.bosses[a].name.localeCompare(DATA.bosses[b].name));
+const charIds = Object.keys(DATA.chars);
+for (const id of bossIds) $("#selBoss").add(new Option(`${DATA.bosses[id].name}  (HP ${DATA.bosses[id].hp})`, id));
+for (const id of charIds) $("#selChar").add(new Option(`${DATA.chars[id].name}  (HP ${DATA.chars[id].hp})`, id));
+$("#selBoss").value = bossIds.includes("cursed_knight") ? "cursed_knight" : bossIds[0];
+$("#selChar").value = charIds.includes("default_hunter") ? "default_hunter" : charIds[0];
+
+let B = null, frames = null, N = 0, t = 0, playing = false, speed = 1, lastTs = null, lastFrame = -1;
+let view = null, logRows = [], cum = null;
+
+// max values / boss geometry: from the battle itself in live mode (stats may be edited)
+function M() {
+  const bm = DATA.bosses[B.b], cm = DATA.chars[B.c], h = B.hpMax, g = B.bossMeta;
+  return { bhp: h ? h.b : bm.hp, php: h ? h.p : cm.hp, pst: h ? h.st : cm.st,
+           range: g ? g.range : bm.range, p2: g ? g.p2 : bm.p2, p3: g ? g.p3 : bm.p3 };
+}
+
+function load() {
+  if (DATA.live) return runBattle();
+  const runs = byKey[$("#selBoss").value + "|" + $("#selChar").value] || [];
+  $("#wrapRun").hidden = runs.length < 2;
+  const keepRun = Math.min(+$("#selRun").value || 0, runs.length - 1);
+  $("#selRun").innerHTML = "";
+  runs.forEach((r, i) => $("#selRun").add(new Option(`#${i + 1} ${r.w === "player" ? "승" : r.w === "boss" ? "패" : "시간초과"}`, i)));
+  $("#selRun").value = Math.max(keepRun, 0);
+  show(runs[Math.max(keepRun, 0)]);
+}
+
+function show(battle) {
+  B = battle;
+  S = B.strings || DATA.strings;
+  frames = B.f; N = frames.length;
+  t = 0; lastFrame = -1;
+  const res = $("#result");
+  res.className = "chip " + (B.w === "player" ? "win" : B.w === "boss" ? "loss" : "timeout");
+  res.textContent = (B.w === "player" ? "✓ 플레이어 승리" : B.w === "boss" ? "✕ 보스 승리" : "◷ 시간 초과") + ` · ${B.t.toFixed(1)}초`;
+  $("#seek").max = N - 1;
+
+  const bm = DATA.bosses[B.b], cm = DATA.chars[B.c];
+  $("#bName").textContent = bm.name;
+  $("#pName").textContent = cm.name;
+  $("#tick2").style.left = M().p2 * 100 + "%";
+  $("#tick3").style.left = M().p3 * 100 + "%";
+
+  // world -> screen bounds (fit whole fight, y up)
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const f of frames) {
+    x0 = Math.min(x0, f[F.px], f[F.bx]); x1 = Math.max(x1, f[F.px], f[F.bx]);
+    y0 = Math.min(y0, f[F.py], f[F.by]); y1 = Math.max(y1, f[F.py], f[F.by]);
+  }
+  const pad = 70, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const span = Math.max(x1 - x0 + 2 * pad, (y1 - y0 + 2 * pad) * 1.6, 420);
+  view = { cx, cy, span };
+
+  // running counters for the stat tiles
+  const kinds = ["dodge", "parry", "hurt", "punish"];
+  cum = kinds.map(() => new Int32Array(N));
+  for (const [i, k] of B.e) { const j = kinds.indexOf(k); if (j >= 0) cum[j][i]++; }
+  for (const arr of cum) for (let i = 1; i < N; i++) arr[i] += arr[i - 1];
+
+  // log
+  const log = $("#log"); log.innerHTML = ""; logRows = [];
+  for (const [i, k, text] of B.e) {
+    const d = document.createElement("div");
+    d.className = "k-" + k + " future";
+    d.innerHTML = `<span>${(i * DATA.dt + DATA.dt).toFixed(1)}</span><span></span>`;
+    d.lastChild.textContent = text;
+    log.appendChild(d); logRows.push([i, d]);
+  }
+  drawMarks();
+  draw();
+}
+
+// ---------- scrub-bar markers ----------
+function drawMarks() {
+  const cv = $("#marks"), r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  g.fillStyle = C.border; g.fillRect(0, 12, r.width, 4);
+  const col = { hurt: C.critical, punish: C.good, phase: C.lethal };
+  for (const [i, k] of B.e) {
+    if (!col[k]) continue;
+    g.fillStyle = col[k];
+    const x = (i / (N - 1)) * (r.width - 14) + 7;
+    const h = k === "phase" ? 26 : 12;
+    g.fillRect(x - 1, 14 - h / 2, 2, h);
+  }
+}
+
+// ---------- rendering ----------
+const arena = $("#arena"), ctx = arena.getContext("2d");
+function fitCanvas() {
+  const r = arena.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  arena.width = Math.round(r.width * dpr); arena.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+new ResizeObserver(() => { fitCanvas(); if (B) { drawMarks(); draw(); } }).observe(arena);
+
+const DANGER = { LOW: "warning", MEDIUM: "warning", HIGH: "critical", LETHAL: "lethal" };
+const lerp = (a, b, u) => a + (b - a) * u;
+
+function draw() {
+  if (!B) return;
+  const W = arena.clientWidth, H = arena.clientHeight;
+  const sc = W / view.span;
+  const X = x => W / 2 + (x - view.cx) * sc, Y = y => H / 2 - (y - view.cy) * sc;
+  const fi = Math.min(Math.floor(t / DATA.dt), N - 1), u = Math.min(t / DATA.dt - fi, 1);
+  const f = frames[fi], g = frames[Math.min(fi + 1, N - 1)];
+  const px = lerp(f[F.px], g[F.px], u), py = lerp(f[F.py], g[F.py], u);
+  const bx = lerp(f[F.bx], g[F.bx], u), by = lerp(f[F.by], g[F.by], u);
+  const now = performance.now() / 1000;
+
+  ctx.clearRect(0, 0, W, H);
+  // grid (50 world units)
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+  const step = 50 * sc, ox = X(0) % step, oy = Y(0) % step;
+  for (let x = ox; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let y = oy; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+
+  const fsm = S[f[F.fsm]], tg = S[f[F.tg]], vul = f[F.vu] === 1;
+  const isHit = /Hit\[|Step_\d+\[[^\]]*Hit/.test(fsm);
+  const R = M().range * sc;
+
+  // boss attack range
+  ctx.setLineDash([5, 5]); ctx.strokeStyle = C.boss; ctx.globalAlpha = .45; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(X(bx), Y(by), R, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+  // telegraph: filling ring in danger colour
+  if (tg && DANGER[tg]) {
+    const col = C[DANGER[tg]];
+    // progress through this telegraph: span of frames with the same FSM state and danger
+    const same = q => q[F.fsm] === f[F.fsm] && q[F.tg] === f[F.tg];
+    let a = fi, z = fi;
+    while (a > 0 && same(frames[a - 1])) a--;
+    while (z < N - 1 && same(frames[z + 1])) z++;
+    const prog = Math.min((fi - a + u) / (z - a + 1), 1);
+    ctx.fillStyle = col; ctx.globalAlpha = .10 + .12 * prog;
+    ctx.beginPath(); ctx.arc(X(bx), Y(by), R, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(X(bx), Y(by), R * prog, 0, Math.PI * 2); ctx.stroke();
+  }
+  // hit frame: flash
+  if (isHit) {
+    ctx.fillStyle = C.critical; ctx.globalAlpha = .28;
+    ctx.beginPath(); ctx.arc(X(bx), Y(by), R, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  }
+
+  // player trail while dodging
+  const pState = S[f[F.ps]];
+  if (pState === "Dodging") {
+    for (let k = 1; k <= 4 && fi - k >= 0; k++) {
+      const q = frames[fi - k];
+      ctx.globalAlpha = .18 / k; ctx.fillStyle = C.player;
+      ctx.beginPath(); ctx.arc(X(q[F.px]), Y(q[F.py]), 11, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // boss body
+  ctx.fillStyle = C.boss;
+  ctx.beginPath(); ctx.arc(X(bx), Y(by), 20, 0, Math.PI * 2); ctx.fill();
+  if (vul) {
+    ctx.strokeStyle = C.good; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(X(bx), Y(by), 26 + 2 * Math.sin(now * 8), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = C["surface-1"]; ctx.font = "700 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("P" + f[F.ph], X(bx), Y(by));
+
+  // player body
+  const pX = X(px), pY = Y(py);
+  ctx.globalAlpha = pState === "Dodging" ? .55 : 1;
+  ctx.fillStyle = pState === "Stunned" ? C["text-tertiary"] : C.player;
+  ctx.beginPath(); ctx.arc(pX, pY, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = C["surface-1"]; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1; // stays visible on top of the boss
+  if (f[F.inv]) {
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = C.player; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pX, pY, 17, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const ang = Math.atan2(Y(by) - pY, X(bx) - pX);
+  if (pState === "Parrying") {
+    ctx.strokeStyle = C.aqua; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(pX, pY, 20, ang - .9, ang + .9); ctx.stroke();
+  }
+  if (pState === "Attacking") {
+    ctx.strokeStyle = C["text-primary"]; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(pX, pY, 24, ang - .7 + u * .4, ang + .2 + u * .4); ctx.stroke();
+  }
+
+  // labels
+  ctx.font = "600 12px system-ui"; ctx.textBaseline = "bottom";
+  const skill = fsm ? fsm.split(":")[0] : "";
+  if (skill) {
+    const col = tg && DANGER[tg] ? C[DANGER[tg]] : vul ? C.good : C["text-secondary"];
+    const label = tg && DANGER[tg] ? `⚠ ${tg} · ${skill}` : vul ? `빈틈 · ${skill}` : skill;
+    ctx.fillStyle = col; ctx.fillText(label, X(bx), Y(by) - 30);
+  }
+  ctx.fillStyle = C["text-secondary"]; ctx.textBaseline = "top";
+  ctx.fillText(pState === "Idle" ? "" : pState, pX, pY + 18);
+
+  // floating damage numbers from HP changes in the last 0.9 s
+  ctx.font = "800 15px system-ui"; ctx.textBaseline = "middle";
+  for (let k = 0; k < 9 && fi - k > 0; k++) {
+    const a = frames[fi - k - 1], b = frames[fi - k], age = (k + u) / 9;
+    for (const [hp, x, y] of [[F.bhp, bx, by], [F.php, px, py]]) {
+      const d = b[hp] - a[hp];
+      if (Math.abs(d) < 0.5) continue;
+      ctx.globalAlpha = 1 - age;
+      ctx.fillStyle = d > 0 ? C.good : (hp === F.php ? C.critical : C["text-primary"]);
+      ctx.fillText((d > 0 ? "+" : "") + Math.round(d), X(x) + (hp === F.php ? 20 : 30), Y(y) - 20 - age * 28);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // phase banner
+  for (let k = 0; k < 15 && fi - k > 0; k++) {
+    if (frames[fi - k][F.ph] !== frames[fi - k - 1][F.ph]) {
+      ctx.globalAlpha = 1 - k / 15; ctx.fillStyle = C.lethal; ctx.font = "800 28px system-ui"; ctx.textBaseline = "middle";
+      ctx.fillText(`PHASE ${f[F.ph]}`, W / 2, 40); ctx.globalAlpha = 1; break;
+    }
+  }
+  // end banner
+  if (fi === N - 1 && !playing) {
+    ctx.fillStyle = B.w === "player" ? C.good : B.w === "boss" ? C.critical : C.warning;
+    ctx.font = "800 30px system-ui"; ctx.textBaseline = "middle";
+    ctx.fillText(B.w === "player" ? "VICTORY" : B.w === "boss" ? "YOU DIED" : "TIME OUT", W / 2, H / 2);
+  }
+
+  if (fi !== lastFrame) { updatePanels(fi); lastFrame = fi; }
+  $("#time").textContent = `${t.toFixed(1)} / ${B.t.toFixed(1)}s`;
+}
+
+function updatePanels(fi) {
+  const f = frames[fi], m = M();
+  const bhp = f[F.bhp] / m.bhp, php = f[F.php] / m.php, pst = f[F.pst] / m.pst;
+  $("#bHp").style.width = Math.max(0, bhp * 100) + "%";
+  $("#bHpTxt").textContent = `${Math.round(f[F.bhp])} / ${Math.round(m.bhp)}`;
+  $("#bPhase").textContent = "Phase " + f[F.ph];
+  $("#bBt").textContent = S[f[F.bt]] || "—";
+  $("#bFsm").textContent = S[f[F.fsm]] || "— (FSM 없음: 이동/대기)";
+  $("#bFsm").title = S[f[F.fsm]];
+  const tg = S[f[F.tg]];
+  $("#bTags").innerHTML = (tg ? `<span class="tag ${tg}">⚠ 예고 ${tg}</span>` : "") + (f[F.vu] ? `<span class="tag open">✓ 빈틈 — 반격 1.5배</span>` : "");
+  $("#pHp").style.width = Math.max(0, php * 100) + "%";
+  $("#pHpTxt").textContent = `${Math.round(f[F.php])} / ${Math.round(m.php)}`;
+  $("#pSt").style.width = Math.max(0, pst * 100) + "%";
+  $("#pStTxt").textContent = `${f[F.pst]} / ${Math.round(m.pst)}`;
+  $("#pState").textContent = S[f[F.ps]];
+  $("#pTags").innerHTML = f[F.inv] ? `<span class="tag inv">무적 (i-frame)</span>` : "";
+  ["#sDodge", "#sParry", "#sHurt", "#sPunish"].forEach((id, j) => $(id).textContent = cum[j][fi]);
+  $("#seek").value = fi;
+
+  let latest = null;
+  for (const [i, d] of logRows) {
+    const fut = i > fi;
+    d.classList.toggle("future", fut);
+    d.classList.remove("now");
+    if (!fut) latest = d;
+  }
+  if (latest) {
+    latest.classList.add("now");
+    if ($("#fFollow").checked) { const log = $("#log"); log.scrollTop = log.scrollHeight; }
+  }
+}
+
+// ---------- playback ----------
+function tick(ts) {
+  if (playing) {
+    if (lastTs != null) t += (ts - lastTs) / 1000 * speed;
+    if (t >= (N - 1) * DATA.dt) { t = (N - 1) * DATA.dt; setPlaying(false); }
+  }
+  lastTs = ts;
+  draw();
+  requestAnimationFrame(tick);
+}
+function setPlaying(p) {
+  if (p && t >= (N - 1) * DATA.dt) t = 0;
+  playing = p; $("#play").textContent = p ? "❚❚ 정지" : "▶ 재생";
+}
+for (const s of [0.5, 1, 2, 4, 8]) {
+  const b = document.createElement("button");
+  b.textContent = s + "×"; b.setAttribute("aria-pressed", s === speed);
+  b.onclick = () => { speed = s; document.querySelectorAll("#speeds button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  $("#speeds").appendChild(b);
+}
+$("#play").onclick = () => setPlaying(!playing);
+$("#seek").oninput = e => { t = +e.target.value * DATA.dt; };
+$("#selBoss").onchange = () => { $("#selRun").value = 0; load(); setPlaying(true); };
+$("#selChar").onchange = () => { $("#selRun").value = 0; load(); setPlaying(true); };
+$("#selRun").onchange = () => { load(); setPlaying(true); };
+$("#rand").onclick = () => {
+  $("#selBoss").value = bossIds[Math.floor(Math.random() * bossIds.length)];
+  $("#selChar").value = charIds[Math.floor(Math.random() * charIds.length)];
+  if (DATA.live) buildFields();
+  $("#selRun").value = 0; load(); setPlaying(true);
+};
+$("#fAi").onchange = e => $("#log").classList.toggle("hide-ai", !e.target.checked);
+$("#fFsm").onchange = e => $("#log").classList.toggle("hide-fsm", !e.target.checked);
+addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" && e.target.type !== "range") return;
+  const end = (N - 1) * DATA.dt;
+  if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); t = Math.min(end, t + 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); t = Math.max(0, t - 1); }
+  else if (e.key === ".") { setPlaying(false); t = Math.min(end, (Math.floor(t / DATA.dt) + 1) * DATA.dt); }
+  else if (e.key === ",") { setPlaying(false); t = Math.max(0, (Math.floor(t / DATA.dt) - 1) * DATA.dt); }
+});
+
+// ---------- live mode (tools/live_server.py) ----------
+const edited = { char: {}, boss: {} };   // id -> {field: value}, kept per boss/character
+function fmt(v) { return Math.round(v * 1000) / 1000; }
+function buildFields() {
+  const b = $("#selBoss").value, c = $("#selChar").value;
+  $("#editBossName").textContent = DATA.bosses[b].name;
+  $("#editCharName").textContent = DATA.chars[c].name;
+  for (const [kind, id, box, base] of [["boss", b, "#bossFields", DATA.bossStats], ["char", c, "#charFields", DATA.charStats]]) {
+    const el = $(box); el.innerHTML = "";
+    const cur = edited[kind][id] ||= {};
+    for (const [f, label, step] of DATA.edit[kind]) {
+      const orig = base[id][f];
+      const row = document.createElement("label"); row.className = "field";
+      row.innerHTML = `<span>${label}<small>${fmt(orig)}</small></span><input type="number" step="${step}" min="0">`;
+      const inp = row.querySelector("input");
+      inp.value = fmt(f in cur ? cur[f] : orig);
+      inp.classList.toggle("changed", f in cur);
+      inp.oninput = () => {
+        const v = parseFloat(inp.value);
+        if (isNaN(v) || Math.abs(v - orig) < 1e-9) delete cur[f]; else cur[f] = v;
+        inp.classList.toggle("changed", f in cur);
+        if ($("#auto").checked) scheduleRun();
+      };
+      el.appendChild(row);
+    }
+  }
+}
+function request() {
+  const b = $("#selBoss").value, c = $("#selChar").value;
+  return { boss: b, character: c, ai: +$("#ai").value, seed: +$("#seed").value || null,
+           boss_stats: edited.boss[b] || {}, char_stats: edited.char[c] || {} };
+}
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+let runTimer = null, runSeq = 0;
+function scheduleRun() { clearTimeout(runTimer); runTimer = setTimeout(runBattle, 350); }
+async function runBattle() {
+  const seq = ++runSeq;
+  $("#busy").textContent = "계산 중…";
+  try {
+    const battle = await api("/api/battle", request());
+    if (seq !== runSeq) return;  // a newer request superseded this one
+    $("#seed").value = battle.seed;
+    show(battle);
+    $("#busy").textContent = `전투 계산 ${battle.ms} ms · ${battle.f.length} 틱`;
+    setPlaying(true);
+  } catch (e) { $("#busy").textContent = "오류: " + e.message; }
+}
+function diffText(req) {
+  const parts = [];
+  for (const [kind, vals] of [["보스", req.boss_stats], ["캐릭", req.char_stats]]) {
+    const labels = Object.fromEntries(DATA.edit[kind === "보스" ? "boss" : "char"].map(x => [x[0], x[1]]));
+    for (const [f, v] of Object.entries(vals)) parts.push(`${kind} ${labels[f]} ${fmt(v)}`);
+  }
+  return parts.join(", ") || "기본값";
+}
+async function runWinrate() {
+  const req = { ...request(), n: +$("#wrN").value || 50, seed: null };
+  $("#busy").textContent = `${req.n}전 계산 중…`;
+  try {
+    const r = await api("/api/winrate", req);
+    $("#busy").textContent = `${r.n}전 계산 ${r.ms} ms`;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${DATA.bosses[req.boss].name} vs ${DATA.chars[req.character].name}</td><td class="diff"></td>` +
+      `<td class="num">${Math.round(req.ai * 100)}%</td>` +
+      `<td class="num"><span class="wr"><i style="width:${r.win * 100}%"></i></span>${(r.win * 100).toFixed(0)}%` +
+      `<br><small style="color:var(--text-tertiary)">패 ${(r.loss * 100).toFixed(0)}% · 평균 ${r.avgTime.toFixed(0)}초</small></td>`;
+    tr.querySelector(".diff").textContent = diffText(req);
+    $("#history tbody").prepend(tr);
+    $("#history").hidden = false;
+  } catch (e) { $("#busy").textContent = "오류: " + e.message; }
+}
+if (DATA.live) {
+  $("#live").hidden = false;
+  $("#sub").textContent = "실시간 모드 · 로컬 서버(tools/live_server.py)가 실제 Python 엔진으로 전투를 계산 · 보스·캐릭터·스탯·AI 반응률을 바꿔 보세요";
+  $("#seed").value = 1 + Math.floor(Math.random() * 1e6);
+  $("#ai").oninput = () => { $("#aiTxt").textContent = Math.round($("#ai").value * 100) + "%"; if ($("#auto").checked) scheduleRun(); };
+  $("#seed").onchange = () => $("#auto").checked && scheduleRun();
+  $("#newSeed").onclick = () => { $("#seed").value = 1 + Math.floor(Math.random() * 1e6); runBattle(); };
+  $("#runBattle").onclick = runBattle;
+  $("#runWr").onclick = runWinrate;
+  $("#resetStats").onclick = () => { delete edited.boss[$("#selBoss").value]; delete edited.char[$("#selChar").value]; buildFields(); runBattle(); };
+  for (const id of ["#selBoss", "#selChar"]) $(id).addEventListener("change", buildFields);
+  buildFields();
+}
+
+fitCanvas();
+load();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

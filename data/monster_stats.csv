@@ -1,0 +1,16 @@
+monster_id,monster_name,monster_type,max_health,attack_damage,move_speed,detection_range,attack_range,phase2_hp_threshold,phase2_speed_mult,phase2_damage_mult,phase3_hp_threshold,phase3_speed_mult,phase3_damage_mult,phase3_telegraph_mult,defense,fire_attack,ice_attack,lightning_attack,dark_attack,physical_attack,fire_resistance,ice_resistance,lightning_resistance,dark_resistance,physical_resistance,skill_preset,description
+cursed_knight,Cursed Knight,boss,1260,49,65,300,120,0.5,1.2,1.2,0.25,1.3,1.6,0.75,60,10,15,8,20,15,0.25,0.3,0.2,0.4,0.2,balanced,Standard challenging boss with dark affinity
+fire_dragon,Fire Dragon,boss,1710,80,80,350,140,0.5,1.25,1.3,0.25,1.35,1.5,0.75,35,50,0,5,10,10,0.1,0.5,0.3,0.25,0.25,fire_dragon_set,Aggressive fire-themed boss with high fire damage
+ice_titan,Ice Titan,boss,1800,53,45,300,120,0.5,1.1,1.0,0.25,1.2,1.3,0.75,90,5,45,10,8,12,0.4,0.05,0.3,0.35,0.4,ice_titan_set,Slow tanky ice boss with high ice damage
+shadow_demon,Shadow Demon,boss,790,35,100,320,130,0.5,1.4,1.4,0.25,1.6,1.8,0.75,25,8,5,12,50,18,0.2,0.25,0.2,0.05,0.15,shadow_assassin_set,Fast deadly assassin boss with dark powers
+ancient_golem,Ancient Golem,boss,2470,52,40,280,110,0.6,1.05,1.0,0.3,1.1,1.2,0.75,120,10,20,15,15,25,0.45,0.4,0.35,0.4,0.55,heavy_knight_set,Massive slow guardian with extreme defense
+berserker_chief,Berserker Chief,boss,1100,47,80,350,130,0.5,1.25,1.3,0.25,1.4,1.7,0.75,35,30,8,10,15,25,0.15,0.2,0.25,0.2,0.1,berserker_set,Enraged aggressive fighter with fire attacks
+tutorial_dummy,Training Dummy,tutorial,800,70,50,250,120,1.0,1.0,1.0,1.0,1.0,1.0,0.75,25,5,5,5,5,8,0.2,0.2,0.2,0.2,0.2,balanced,Practice target for learning
+glass_boss,Fragile Tyrant,glass_cannon,720,72,65,300,125,0.5,1.2,1.4,0.25,1.3,1.8,0.75,15,35,5,30,20,30,0.05,0.1,0.0,0.15,0.0,berserker_set,Low HP but devastating damage with mixed elements
+speed_demon,Speed Demon,speedster,860,50,100,350,130,0.5,1.3,1.1,0.25,1.5,1.3,0.75,20,10,8,35,15,15,0.15,0.2,0.1,0.2,0.1,shadow_assassin_set,Extremely fast evasive boss with lightning
+poison_drake,Poison Drake,elemental,1730,80,65,320,135,0.5,1.15,1.2,0.25,1.25,1.5,0.75,45,25,10,8,30,12,0.3,0.25,0.3,0.15,0.25,fire_dragon_set,Poison and DoT focused with fire and dark
+frost_giant,Frost Giant,tank,2400,61,40,280,115,0.6,1.05,1.0,0.3,1.1,1.15,0.75,120,5,40,8,5,15,0.5,0.05,0.35,0.4,0.45,heavy_knight_set,Extreme durability with ice mastery
+nightmare_king,Nightmare King,legendary,1250,49,75,350,135,0.4,1.3,1.3,0.2,1.5,1.8,0.75,60,20,15,20,45,25,0.2,0.25,0.2,0.1,0.15,berserker_set,Endgame legendary boss with dark powers
+mini_goblin,Goblin Scout,miniboss,670,83,70,200,100,1.0,1.0,1.0,1.0,1.0,1.0,0.75,15,3,3,3,3,5,0.1,0.1,0.1,0.1,0.1,balanced,Small quick miniboss
+elite_guard,Elite Guard,elite,960,82,65,280,115,0.5,1.2,1.1,1.0,1.0,1.0,0.75,65,8,12,10,10,15,0.3,0.35,0.25,0.25,0.35,heavy_knight_set,Veteran soldier elite with good defense
+corrupted_mage,Corrupted Mage,caster,970,125,55,350,150,0.5,1.15,1.25,0.25,1.25,1.5,0.75,30,30,15,25,35,15,0.25,0.3,0.2,0.1,0.2,fire_dragon_set,Ranged magic boss with mixed elements

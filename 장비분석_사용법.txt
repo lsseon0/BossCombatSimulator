@@ -1,0 +1,151 @@
+====================================================================================================
+장비 vs 보스 분석기 - 간편 사용 가이드
+====================================================================================================
+
+■ 결과 파일 위치
+  → analysis_results/ 폴더
+
+  생성되는 파일:
+  - [캐릭터]_vs_bosses_[날짜시간].csv  → 엑셀에서 열 수 있는 상세 데이터
+  - [캐릭터]_heatmap_[날짜시간].png   → 승률을 색상으로 보여주는 히트맵
+
+
+■ 실행 방법 (2가지)
+
+  방법 1) 배치 파일 더블클릭 (가장 쉬움)
+  -----------------------------------------------
+  → 장비분석_실행.bat 파일을 더블클릭
+
+
+  방법 2) Python 직접 실행
+  -----------------------------------------------
+  → python run_equipment_analysis.py
+
+
+■ 설정 변경 방법
+
+  run_equipment_analysis.py 파일을 메모장이나 에디터로 열어서 수정:
+
+  1. 캐릭터 변경
+     CHARACTER_ID = "default_hunter"  ← 여기 수정
+
+     가능한 값:
+     - default_hunter      (헌터)
+     - aggressive_warrior  (워리어)
+     - defensive_knight    (나이트)
+     - nimble_rogue        (로그)
+     - heavy_berserker     (버서커)
+     - stamina_master      (마스터)
+     - tank                (탱크)
+     - glass_cannon        (글래스 캐논)
+     - speedster           (스피드스터)
+     - parry_master        (패리 마스터)
+
+  2. 보스 선택
+     BOSS_IDS = ["cursed_knight", "fire_dragon", ...]  ← 여기 수정
+
+     주요 보스:
+     - cursed_knight     (저주받은 기사)
+     - fire_dragon       (화염 드래곤)
+     - ice_titan         (얼음 타이탄)
+     - shadow_demon      (그림자 악마)
+     - ancient_golem     (고대 골렘)
+     - berserker_chief   (버서커 우두머리)
+     - nightmare_king    (악몽의 왕)
+
+  3. AI 난이도
+     AI_SKILL = 0.85  ← 여기 수정
+
+     - 0.60 = 쉬움
+     - 0.75 = 보통
+     - 0.85 = 어려움 (기본값)
+     - 0.95 = 전문가
+
+  4. 전투 횟수
+     NUM_BATTLES = 50  ← 여기 수정
+
+     - 20  = 빠른 테스트 (정확도 낮음)
+     - 50  = 표준 (기본값, 균형)
+     - 100 = 정확한 분석 (느림)
+     - 200 = 매우 정확 (매우 느림)
+
+
+■ 결과 보는 방법
+
+  1) 콘솔 화면
+     - 프로그램 실행하면 바로 표로 출력됨
+     - 보스별 최적 장비 추천
+     - 범용성 높은 장비 순위
+
+  2) CSV 파일 (엑셀)
+     - analysis_results/ 폴더에 생성
+     - 엑셀에서 열기
+     - 모든 장비-보스 조합의 상세 데이터
+     - 승률, 평균 HP, 평균 킬타임, 점수
+
+  3) 히트맵 이미지 (PNG)
+     - analysis_results/ 폴더에 생성
+     - 이미지 뷰어로 열기
+     - 빨강 = 낮은 승률
+     - 노랑 = 중간 승률
+     - 초록 = 높은 승률
+     - 한눈에 장비 성능 비교 가능
+
+
+■ 예시 1: Hunter 클래스 빠른 분석
+
+  설정:
+  - CHARACTER_ID = "default_hunter"
+  - BOSS_IDS = ["cursed_knight", "fire_dragon", "shadow_demon"]  # 3개만
+  - AI_SKILL = 0.85
+  - NUM_BATTLES = 20  # 빠르게
+
+  예상 소요 시간: 약 5초
+  총 전투 수: 12 장비 × 3 보스 × 20회 = 720 전투
+
+
+■ 예시 2: Warrior 클래스 정확한 분석
+
+  설정:
+  - CHARACTER_ID = "aggressive_warrior"
+  - BOSS_IDS = ["cursed_knight", "fire_dragon", "ice_titan", "shadow_demon", "ancient_golem"]  # 5개
+  - AI_SKILL = 0.85
+  - NUM_BATTLES = 100  # 정확하게
+
+  예상 소요 시간: 약 30초
+  총 전투 수: 12 장비 × 5 보스 × 100회 = 6000 전투
+
+
+■ 문제 해결
+
+  Q: 프로그램이 바로 꺼져요
+  A: 배치 파일(장비분석_실행.bat)을 사용하세요. 에러 메시지를 볼 수 있습니다.
+
+  Q: 너무 오래 걸려요
+  A: NUM_BATTLES를 20으로 낮추거나, BOSS_IDS를 3개 정도로 줄이세요.
+
+  Q: 결과 파일이 어디 있나요?
+  A: analysis_results/ 폴더를 확인하세요. 파일명에 날짜/시간이 포함됩니다.
+
+  Q: CSV 파일을 못 열겠어요
+  A: 엑셀이나 구글 스프레드시트에서 열 수 있습니다.
+
+  Q: 히트맵이 너무 작아요
+  A: PNG 파일을 확대해서 보거나, 이미지 편집기로 크기를 키우세요.
+
+
+■ 결과 해석
+
+  1) Best Equipment for Each Boss
+     - 특정 보스를 잡을 때 어떤 장비를 쓸지 결정
+     - 예: Cursed Knight에는 Heavy War Bow + Iron Set이 80% 승률
+
+  2) Most Versatile Equipment
+     - 여러 보스에 범용적으로 좋은 장비
+     - 장비 교체 없이 다양한 보스와 싸울 때 유용
+
+  3) Win Rate Matrix
+     - 모든 장비-보스 조합의 승률표
+     - 특정 장비가 어떤 보스에 강한지 한눈에 확인
+
+====================================================================================================

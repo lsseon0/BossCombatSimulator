@@ -1,0 +1,10 @@
+group_id,group_name,armor_type,class_type,set_bonus_2,set_bonus_4,set_bonus_5,description
+iron_set,Iron Guardian Set,Heavy,All,defense+20,max_hp+50,damage_reduction+10%,Solid iron armor for survivability
+knight_set,Knight's Honor Set,Heavy,Knight,defense+30,max_hp+100,block_chance+15%,Noble armor blessed with holy power
+berserker_set,Berserker's Rage Set,Medium,Berserker,attack+15,attack+30,damage_on_low_hp,Armor that enhances fury
+warrior_set,Warrior's Pride Set,Medium,Warrior,attack+10,attack+20,fire_damage,Battle-worn armor of champions
+hunter_set,Hunter's Precision Set,Light,Hunter,stamina_regen+5,dodge_cooldown-10%,critical+15%,Lightweight for mobile combat
+rogue_set,Shadow Dancer Set,Light,Rogue,move_speed+10,dodge_iframe+0.1s,attack_speed+20%,Silent armor for assassins
+mage_set,Archmage's Regalia Set,Light,Glass Cannon,stamina+50,attack+25,spell_power+30%,Robes infused with magic
+tank_set,Fortress Bulwark Set,Heavy,Tank,defense+40,max_hp+150,thorns_damage,Impenetrable armor for true tanks
+speed_set,Lightning Runner Set,Light,Speedster,move_speed+15,stamina_cost-15%,lightning_damage,Armor crackling with energy

@@ -1,0 +1,10 @@
+group_id,group_name,group_type,telegraph_skill,telegraph_duration,telegraph_danger,cooldown,min_phase,description,skill_sequence
+three_hit_combo,3-Hit Combo,combo,,0.5,MEDIUM,8.0,1,Light-medium-finisher chain with gaps between hits and a long recovery,combo_hit_light|combo_gap_long|combo_hit_medium|combo_gap_medium|combo_hit_finisher|combo_recovery_long
+double_smash,Double Smash,combo,,0.8,HIGH,9.0,1,Two heavy blows with a short gap then a medium recovery,combo_hit_heavy|combo_gap_short|combo_hit_heavy|combo_recovery_medium
+shadow_flurry,Shadow Flurry,combo,,0.3,MEDIUM,7.0,1,Fast flurry of light hits ending in a medium hit,combo_hit_light|combo_gap_short|combo_hit_light|combo_gap_short|combo_hit_medium|combo_recovery_short
+feint_strike,Feint Strike,combo,,0.6,MEDIUM,6.5,1,Fake windup with a brief pause then a sudden heavy hit - punishes panic dodging,combo_gap_short|combo_hit_heavy|combo_recovery_short
+fire_dragon_set,Fire Dragon Set,preset,,,,,,Fire breath and explosions with sweeping tail attacks,aoe_explosion|flame_breath|charge_ram|tail_swipe|quick_swipe|basic_swipe
+ice_titan_set,Ice Titan Set,preset,,,,,,Slow heavy ice attacks with long recoveries,double_smash|ice_spikes|ground_pound|overhead_smash|sweep_kick|basic_swipe
+shadow_assassin_set,Shadow Assassin Set,preset,,,,,,Fast dark strikes grabs and feints,shadow_flurry|feint_strike|shadow_strike|grab_attack|lethal_thrust|dash_strike|quick_swipe|basic_swipe
+heavy_knight_set,Heavy Knight Set,preset,,,,,,Armored knight with heavy slams and combo chains,three_hit_combo|double_smash|heavy_slam|overhead_smash|charge_ram|quick_swipe|basic_swipe
+berserker_set,Berserker Set,preset,,,,,,Relentless aggressive pressure with fire explosions,three_hit_combo|aoe_explosion|lethal_thrust|uppercut|spin_attack|sweep_kick|basic_swipe

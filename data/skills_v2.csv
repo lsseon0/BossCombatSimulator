@@ -1,0 +1,32 @@
+skill_id,skill_name,skill_type,telegraph_duration,telegraph_danger,execution_time,damage_multiplier,element,can_parry,recovery_time,is_punishable,makes_vulnerable,cooldown,min_phase,description
+heavy_slam,Heavy Slam,attack,1.2,HIGH,0.6,1.6,physical,false,2.0,true,false,4.5,1,Powerful overhead slam with long recovery
+quick_swipe,Quick Swipe,attack,0.4,MEDIUM,0.3,0.8,physical,true,1.2,true,false,2.5,1,Fast horizontal swipe
+lethal_thrust,Lethal Thrust,attack,0.8,LETHAL,0.4,2.4,physical,true,1.8,true,false,5.5,1,Deadly forward thrust
+grab_attack,Grab Attack,attack,1.0,LETHAL,0.5,2.0,dark,false,2.5,true,false,8.0,2,Unblockable grab attack with dark energy
+aoe_explosion,AOE Explosion,attack,1.5,HIGH,0.7,1.8,fire,false,3.0,true,false,10.0,2,Large fire explosion
+feint_attack,Feint Attack,attack,0.6,MEDIUM,0.2,1.2,physical,true,1.5,true,false,6.5,1,Fake attack followed by real strike
+basic_swipe,Basic Swipe,attack,0.0,LOW,0.3,0.5,physical,false,0.4,false,false,0.0,1,Quick pressure attack with no telegraph
+spin_attack,Spin Attack,attack,0.5,MEDIUM,0.5,1.0,physical,false,1.5,true,false,4.0,1,360 degree spin attack
+ground_pound,Ground Pound,attack,1.0,HIGH,0.8,1.4,physical,false,2.2,true,false,5.0,1,Powerful ground slam causing shockwave
+dash_strike,Dash Strike,attack,0.3,MEDIUM,0.4,0.9,lightning,true,1.0,true,false,3.5,1,Quick dash forward with lightning
+tail_swipe,Tail Swipe,attack,0.7,MEDIUM,0.5,1.1,physical,true,1.8,true,false,4.5,1,Sweeping tail attack
+flame_breath,Flame Breath,attack,1.0,HIGH,0.8,0.7,fire,false,2.0,true,false,7.0,1,Continuous fire breath
+ice_spikes,Ice Spikes,attack,0.9,HIGH,0.6,1.3,ice,false,2.5,true,false,6.0,1,Summons ice spikes from ground
+poison_cloud,Poison Cloud,attack,0.8,MEDIUM,0.5,0.6,dark,false,2.0,true,false,8.0,1,Creates poisonous dark cloud
+charge_ram,Charge Ram,attack,1.2,HIGH,1.0,1.7,physical,false,3.0,true,false,7.5,1,Charges forward with high damage
+uppercut,Uppercut,attack,0.4,MEDIUM,0.3,1.0,physical,true,1.3,true,false,3.0,1,Upward strike launching target
+sweep_kick,Sweep Kick,attack,0.3,LOW,0.2,0.7,physical,true,0.8,true,false,2.0,1,Low sweeping kick
+overhead_smash,Overhead Smash,attack,1.1,HIGH,0.7,1.5,physical,false,2.3,true,false,5.0,1,Two-handed overhead smash
+shadow_strike,Shadow Strike,instant,0.0,LETHAL,0.2,1.8,dark,false,1.5,true,false,9.0,1,Instant teleport strike
+energy_blast,Energy Blast,attack,0.7,MEDIUM,0.4,1.2,lightning,false,1.7,true,false,4.5,1,Ranged lightning projectile
+combo_hit_light,Light Hit,hit,0.0,NONE,0.3,0.5,physical,true,0.0,false,false,0.0,1,Light combo hit
+combo_hit_medium,Medium Hit,hit,0.0,NONE,0.4,0.7,physical,true,0.0,false,false,0.0,1,Medium combo hit
+combo_hit_heavy,Heavy Hit,hit,0.0,NONE,0.5,1.0,physical,true,0.0,false,false,0.0,1,Heavy combo hit
+combo_hit_finisher,Finisher Hit,hit,0.0,NONE,0.6,1.2,physical,true,0.0,false,false,0.0,1,Combo finisher hit
+combo_gap_short,Short Gap,gap,0.0,NONE,0.3,0,none,false,0.0,false,true,0.0,1,Brief gap for counter
+combo_gap_medium,Medium Gap,gap,0.0,NONE,0.5,0,none,false,0.0,false,true,0.0,1,Medium gap for counter
+combo_gap_long,Long Gap,gap,0.0,NONE,0.7,0,none,false,0.0,false,true,0.0,1,Long gap for counter
+combo_recovery_short,Short Recovery,recovery,0.0,NONE,1.5,0,none,false,0.0,true,false,0.0,1,Short recovery window
+combo_recovery_medium,Medium Recovery,recovery,0.0,NONE,2.0,0,none,false,0.0,true,false,0.0,1,Medium recovery window
+combo_recovery_long,Long Recovery,recovery,0.0,NONE,2.5,0,none,false,0.0,true,false,0.0,1,Long recovery window
+combo_recovery_huge,Huge Recovery,recovery,0.0,NONE,3.0,0,none,false,0.0,true,false,0.0,1,Huge recovery window

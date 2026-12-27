@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soulslike Boss Fight Simulator — README 구현 점검</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ee; --border: #e2e2de;
+    --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8a8a;
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+    --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+    --good-ink: #006c10; --warning-ink: #8a5a00; --critical-ink: #b3262a;
+    --good-bg: #e8f6ea; --warning-bg: #fff5dc; --critical-bg: #fdeaea;
+    --seq-0: #cce3fd; --seq-1: #9dc8f7; --seq-2: #6aabf1; --seq-3: #338ced; --seq-4: #2370cd; --seq-5: #1757ac; --seq-6: #0e3d7e;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2f2f2f;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7a7a7a;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+      --good-ink: #5fd46f; --warning-ink: #fbc54a; --critical-ink: #f07a7a;
+      --good-bg: #13301a; --warning-bg: #352a10; --critical-bg: #3a1616;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+         font: 14px/1.55 "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--text-secondary); }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0 8px; }
+  nav a { color: var(--text-secondary); text-decoration: none; font-size: 13px; padding: 4px 10px;
+          border: 1px solid var(--border); border-radius: 999px; background: var(--surface-1); }
+  nav a:hover { color: var(--text-primary); }
+  section { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+            padding: 22px 24px; margin-top: 18px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .lede { color: var(--text-secondary); margin: 0 0 16px; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+  code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { color: var(--text-secondary); font-size: 12.5px; }
+  .kpi .value { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+  .kpi .sub { color: var(--text-tertiary); font-size: 12px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+           padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .badge.ok { background: var(--good-bg); color: var(--good-ink); }
+  .badge.part { background: var(--warning-bg); color: var(--warning-ink); }
+  .badge.fail { background: var(--critical-bg); color: var(--critical-ink); }
+  .badge.neutral { background: var(--surface-2); color: var(--text-secondary); font-weight: 500; }
+
+  /* architecture */
+  .arch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .layer { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface-2); position: relative; }
+  .layer h3 { margin: 0 0 8px; font-size: 14px; }
+  .layer ul { margin: 0; padding: 0; list-style: none; }
+  .layer li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px dashed var(--border); font-size: 13px; }
+  .layer li:first-child { border-top: 0; }
+  .arrow { position: absolute; right: -14px; top: 50%; transform: translate(50%, -50%); color: var(--text-tertiary); font-size: 18px; z-index: 1; }
+  @media (max-width: 820px) { .arch { grid-template-columns: 1fr; } .arrow { display: none; } }
+
+  /* checklist */
+  .filters { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .filters button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+                    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); }
+  .filters button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--text-secondary); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 13.5px; }
+  tr:last-child td { border-bottom: 0; }
+  td.ev { font-family: var(--mono); font-size: 12px; color: var(--text-secondary); word-break: break-all; }
+  td .claim { color: var(--text-secondary); font-size: 12.5px; }
+
+  /* gantt */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+  .gantt-row { display: grid; grid-template-columns: 150px 1fr 300px; align-items: center; gap: 10px; min-height: 30px; }
+  .gantt-row.dim .gname, .gantt-row.dim .gmeta { opacity: .5; }
+  .gantt-row.dim .track { opacity: .35; }
+  .gname { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gname .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--series-1); margin-right: 6px; vertical-align: 2px; }
+  .track { position: relative; height: 14px; }
+  .seg { position: absolute; top: 0; height: 14px; border-radius: 4px; cursor: default; }
+  .seg:hover { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+  .gmeta { display: flex; gap: 4px; flex-wrap: nowrap; font-size: 11.5px; }
+  .axis { display: grid; grid-template-columns: 150px 1fr 300px; gap: 10px; margin-top: 4px; }
+  .ticks { position: relative; height: 18px; border-top: 1px solid var(--border); }
+  .ticks span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--text-tertiary); top: 2px; }
+
+  /* bars */
+  .bar-row { display: grid; grid-template-columns: 150px 1fr 70px; gap: 10px; align-items: center; height: 26px; }
+  .bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--series-1); }
+  .bar-row .v { font-size: 12.5px; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* heatmap */
+  .hm { overflow-x: auto; }
+  .hm table { border-collapse: separate; border-spacing: 2px; width: auto; }
+  .hm th { border: 0; padding: 4px 6px; font-weight: 500; white-space: nowrap; }
+  .hm th.col { white-space: normal; text-align: center; vertical-align: bottom; font-size: 11.5px; line-height: 1.25; width: 64px; }
+  .hm td { border: 0; padding: 0; width: 64px; height: 30px; text-align: center; font-size: 12px;
+           font-variant-numeric: tabular-nums; border-radius: 4px; cursor: default; }
+  .hm td.avg { background: transparent !important; color: var(--text-secondary); font-weight: 600; }
+  .hm td:not(.avg):hover { outline: 2px solid var(--text-primary); }
+  .scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-top: 12px; }
+  .scale .grad { width: 220px; height: 10px; border-radius: 3px;
+                 background: linear-gradient(90deg, var(--seq-0), var(--seq-1), var(--seq-2), var(--seq-3), var(--seq-4), var(--seq-5), var(--seq-6)); }
+
+  .tree-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .tree-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-2); }
+  .tree-card h4 { margin: 0 0 6px; font-size: 13.5px; display: flex; justify-content: space-between; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 11.5px; padding: 1px 7px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--border); }
+
+  .callout { border-left: 3px solid var(--critical); background: var(--critical-bg); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 0 0 14px; }
+  .callout.warn { border-color: var(--warning); background: var(--warning-bg); }
+  .fix ol { margin: 0; padding-left: 20px; }
+  .fix li { margin: 8px 0; }
+  .prio { font-weight: 700; font-family: var(--mono); font-size: 12px; margin-right: 6px; }
+
+  #tip { position: fixed; pointer-events: none; z-index: 10; background: var(--text-primary); color: var(--surface-1);
+         font-size: 12px; padding: 7px 10px; border-radius: 6px; max-width: 280px; opacity: 0; transition: opacity .08s; line-height: 1.45; }
+  footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Soulslike Boss Fight Simulator · README 구현 점검</h1>
+    <p id="meta"></p>
+  </header>
+  <nav>
+    <a href="#summary">요약</a><a href="#arch">아키텍처</a><a href="#check">체크리스트</a>
+    <a href="#bosses">보스 패턴</a><a href="#skills">스킬 타이밍</a><a href="#usage">실제 발동</a>
+    <a href="#winrate">승률</a><a href="#fix">수정 우선순위</a>
+  </nav>
+
+  <div class="kpis" id="summary"></div>
+
+  <section id="arch">
+    <h2>아키텍처 — README 3계층 구조 대비</h2>
+    <p class="lede">구조(BT → FSM → Entity)는 README 의도대로 구현됨. P0·P1 수정으로 보스별 프리셋, 콤보 체인, Phase별 패턴 해금, 패링 판단까지 연결됨. 남은 과제는 밸런스 수치.</p>
+    <div class="arch">
+      <div class="layer"><h3>Behavior Tree · 전략</h3><ul>
+        <li>공격 풀 무작위 선택 · 쿨다운(게임 시간) <span class="badge ok">✓ 구현</span></li>
+        <li>거리 기반 행동 결정 <span class="badge ok">✓ 구현</span></li>
+        <li>보스별 패턴 프리셋 <span class="badge ok">✓ 6종</span></li>
+        <li>Phase별 패턴 해금 <span class="badge ok">✓ CheckPhase</span></li>
+      </ul><span class="arrow">→</span></div>
+      <div class="layer"><h3>FSM Actions · 실행</h3><ul>
+        <li>Telegraph → Hit → Recovery <span class="badge ok">✓ 20/20</span></li>
+        <li>Recovery 취약(1.5x) <span class="badge ok">✓ 구현</span></li>
+        <li>콤보 체인 (Gap 오프닝) <span class="badge ok">✓ 4종</span></li>
+        <li>Feint (속임수) <span class="badge ok">✓ 콤보로 구현</span></li>
+      </ul><span class="arrow">→</span></div>
+      <div class="layer"><h3>Entity · 물리/전투</h3><ul>
+        <li>Dodge i-frame / Parry / Stamina <span class="badge ok">✓ 구현</span></li>
+        <li>Phase 전환 + 배율 + 예고 단축 <span class="badge ok">✓ 구현</span></li>
+        <li>5속성 피해 계산 <span class="badge ok">✓ 구현</span></li>
+        <li>CSV 데이터 드리븐 <span class="badge ok">✓ 10/15/31</span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="check">
+    <h2>README 항목별 체크리스트</h2>
+    <p class="lede">코드 정독 + 스크립트로 실측. "근거"는 확인한 파일/라인 또는 실측값.</p>
+    <div class="filters" role="group" aria-label="상태 필터">
+      <button data-f="all" aria-pressed="true">전체</button>
+      <button data-f="ok" aria-pressed="false">✓ 구현</button>
+      <button data-f="part" aria-pressed="false">△ 부분/불일치</button>
+      <button data-f="fail" aria-pressed="false">✗ 미구현/버그</button>
+    </div>
+    <table><thead><tr><th style="width:110px">상태</th><th style="width:170px">항목</th><th>실제 구현 / README 대비</th><th style="width:260px">근거</th></tr></thead>
+      <tbody id="checklist"></tbody></table>
+  </section>
+
+  <section id="bosses">
+    <h2>보스 패턴 — 의도(프리셋) vs 실제 Behavior Tree</h2>
+    <div id="treeCallout"></div>
+    <div class="tree-grid" id="trees"></div>
+  </section>
+
+  <section id="skills">
+    <h2>보스 스킬 · 콤보 타이밍</h2>
+    <p class="lede">각 공격의 Telegraph → Hit → Recovery 길이. <span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--series-1);vertical-align:2px"></span> 표시가 있는 스킬은 하나 이상의 보스 BT에 들어가 있고, 흐린 행은 데이터만 있고 전투에 안 나오는 스킬. 아래쪽은 콤보(skill_groups.csv).</p>
+    <div class="legend">
+      <span><i style="background:var(--series-1)"></i>Telegraph (대응 시간)</span>
+      <span><i style="background:var(--series-2)"></i>Hit (판정)</span>
+      <span><i style="background:var(--series-3)"></i>Recovery / 콤보 Gap (공격 기회, 1.5x)</span>
+    </div>
+    <div id="gantt"></div>
+  </section>
+
+  <section id="usage">
+    <h2>실제 발동된 보스 스킬 (전체 시뮬레이션 합계)</h2>
+    <p class="lede" id="usageLede"></p>
+    <div id="usageBars"></div>
+  </section>
+
+  <section id="winrate">
+    <h2>승률 히트맵 — 보스 × 캐릭터</h2>
+    <p class="lede" id="wrLede"></p>
+    <div class="callout warn" id="wrCallout"></div>
+    <div class="hm"><table id="heatmap"></table></div>
+    <div class="scale"><span>0%</span><span class="grad"></span><span>100%</span><span style="margin-left:12px">셀에 마우스를 올리면 평균 전투 시간·도달 Phase·잔여 HP</span></div>
+  </section>
+
+  <section id="fix" class="fix">
+    <h2>수정 우선순위</h2>
+    <ol>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--critical-ink)">P0</span><b>보스 프리셋 연결 복구</b> — <code>data/skill_groups.csv</code> 작성(프리셋 5종 + 콤보), <code>get_boss_tree()</code>가 <code>*_set</code> ID를 받으면 <code>build_boss_from_preset()</code>을 호출하도록 수정. 폴백 시 경고 출력.</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--critical-ink)">P0</span><b>콤보 FSM 상태 이름 버그</b> — <code>create_combo_fsm()</code>이 전이 대상은 <code>Step_i</code>인데 상태는 <code>Hit[..]</code>/<code>Gap[..]</code> 이름으로 등록 → CSV가 있어도 텔레그래프 직후 FAILED. 상태 이름을 <code>Step_i</code>로 맞추고, 텔레그래프 없는 콤보는 <code>Step_0</code>을 initial로 지정.</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--warning-ink)">P1</span><b>Phase별 패턴</b> — <code>min_phase</code>(skills/combos) + <code>CheckPhase</code> 노드, Phase 3 텔레그래프 × <code>phase3_telegraph_mult</code>.</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--warning-ink)">P1</span><b>README 정리</b> — 실행법, 파일 구조, 공격/콤보/프리셋 표, Phase 규칙, 데이터 확장 방법을 코드 기준으로 재작성.</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--warning-ink)">P1</span><b>PlayerAI 패링 판단</b> — 패링 불가 공격은 회피.</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--warning-ink)">P1+</span><b>쿨다운 버그</b> — BT <code>Cooldown</code>이 자기 tick에서만 시간을 세서 다른 공격 실행 중엔 멈춤 → 특수기가 거의 안 나오고 Basic Swipe만 반복. 게임 시간 기준으로 수정, 공격은 쿨다운이 끝난 것 중 무작위 선택(<code>RandomSelector</code> 실행 중 전환 버그도 수정).</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--critical-ink)">P2</span><b>AI 반응 타이밍 버그</b> — 예고 길이와 무관하게 고정 시점(회피 0.3s·패링 0.15s)에 반응 → 예고가 긴 공격은 무적·패링 창이 끝난 뒤 맞음(직업 무관 피격률 ~80%). 결과가 HP/방어 스탯으로만 갈려 승률 양극화의 주원인. 타격 시점에 맞춰 입력하도록 수정.</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--critical-ink)">P2</span><b>보스 밸런스</b> — <code>python tools/retune_balance.py bosses --apply</code>. 일반 65% · 입문 90% · 엔드게임 40% 목표 달성(±4%p).</li>
+      <li><span class="badge ok">✓ 완료</span> <span class="prio" style="color:var(--critical-ink)">P2</span><b>캐릭터 밸런스</b> — <code>python tools/retune_balance.py characters --apply</code>. 스탯 11개 격차 절반 압축 + 범위 밖 직업만 순위 이웃 안에서 미세 조정. 직업 평균 30~97% → 50~79%.</li>
+      <li><span class="prio" style="color:var(--text-secondary)">P2</span><b>정리</b> — 미사용 <code>src/entities/soulslike_fsm.py</code>(구버전 콤보/페인트 깨짐) 삭제, 카메라 lerp dt 기반화, 시뮬 dt 0.1s(패링 창 0.2s = 2틱) 검토, <code>src.entities</code>/<code>src.ai</code> 단독 import 시 순환 import, 오래된 <code>docs/README.md</code> 사본 정리.</li>
+    </ol>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const CHECKS = [
+  ["ok",   "하이브리드 BT + FSM", "BT 리프 <code>ExecuteFSMAction</code>이 ActionFSM을 생성·구동. 구조는 README 다이어그램과 일치.", "src/ai/hybrid_bt_nodes.py · src/utils/data_driven_builders_v2.py"],
+  ["ok",   "Telegraph → Execute → Recovery", "공격 스킬 20종 전부 FSM이 끝까지 완료(실측). Recovery 동안 <code>is_vulnerable</code> → 플레이어 피해 1.5배.", "src/data/skill_fsm_factory_v2.py · 실측 vulnerable ×1.5"],
+  ["ok",   "Dodge (i-frame)", "Hunter 기준 i-frame 0.3s / 25 스태미나 / 쿨다운 0.8s — README 값과 일치 (캐릭터별 CSV).", "data/character_stats.csv · player_controller.py:299"],
+  ["ok",   "Parry (타이밍)", "창 0.2s / 15 / 1.5s. 창 안 = 무효화, 창 밖 = 1.5배 피해 + 1.5s 스턴 (50 피해 → 75 실측).", "player_controller.py:322"],
+  ["ok",   "Attack / Stamina", "공격 50 / 20 스태미나, 회복 20/s는 Idle에서만.", "player_controller.py update()"],
+  ["ok",   "속성 시스템 5종", "물리/화염/얼음/번개/암흑 공격·저항이 DamageCalculator에 반영.", "src/combat/damage_calculator.py"],
+  ["ok",   "데이터 드리븐 수량", "캐릭터 10 · 보스 15 · 스킬 31 로드 확인.", "data/*.csv"],
+  ["ok",   "4-Panel 시각화 + 카메라", "Arena/Status/Timeline/Stats 2×2, 중점 추적 lerp(기본 0.15). 단 <code>delta_time</code> 인자를 안 써서 프레임레이트 의존.", "soulslike_visualizer.py:63"],
+  ["ok",   "보스별 고유 패턴", "<i>수정됨.</i> <code>data/skill_groups.csv</code> 추가(프리셋 5 + 콤보 4), <code>get_boss_tree()</code>가 <code>*_set</code> ID를 직접 처리 → balanced 포함 6종 BT. 알 수 없는 프리셋/스킬은 이제 경고 출력.", "data/skill_groups.csv · data_driven_builders_v2.py get_boss_tree()"],
+  ["ok",   "3-Hit Combo Chain", "<i>수정됨.</i> 콤보 상태를 <code>Step_i[스킬명]</code>으로 등록해 전이가 맞물림. Hit → Gap(취약) → Hit → Gap → Finisher → Recovery 2.5s 끝까지 실행(실측). 콤보용 Recovery가 0초로 끝나던 버그도 수정.", "skill_fsm_factory_v2.py create_combo_fsm() · GenericRecovery.duration"],
+  ["ok",   "Feint Attack", "<i>수정됨.</i> <code>feint_strike</code> 콤보(예고 0.6s → 0.3s 멈칫 → Heavy Hit)로 구현, Shadow Assassin 프리셋에 포함. 단일 공격 <code>feint_attack</code>과 구버전 <code>soulslike_fsm.py</code>는 미사용으로 남아 있음.", "data/skill_groups.csv feint_strike"],
+  ["ok",   "Phase 2 추가 패턴 (Grab, AOE)", "<i>수정됨.</i> <code>skills_v2.csv</code>에 <code>min_phase</code> 열 추가(Grab·AOE = 2), BT에 <code>CheckPhase</code> 조건 노드 삽입. 실측: Phase 1에선 Grab/AOE 0회, Phase 2부터 발동.", "bt_leafs.py CheckPhase · data_driven_builders_v2.py _phase_gate()"],
+  ["ok",   "Phase 3단계", "<i>수정됨.</i> 50%/25% 전환·속도/데미지 배율 동작(보스별 CSV 값, 누적 아님). Phase 3 텔레그래프 × <code>phase3_telegraph_mult</code>(기본 0.75) — Heavy Slam 1.2s → 0.9s 실측.", "soulslike_boss.py enter_phase_3() · monster_stats.csv"],
+  ["ok",   "공격 수치 / 패링 가능 여부", "<i>README 갱신.</i> 데미지 = 배율 × 보스 공격력, Lethal Thrust 패링 가능 / Heavy Slam·Grab·AOE 패링 불가로 README가 CSV와 일치.", "README.md 보스 공격 표"],
+  ["ok",   "Read & React (AI)", "<i>수정됨.</i> 보스가 <code>current_attack_parryable</code>·<code>next_hit_at</code>를 노출. PlayerAI는 패링 불가 공격은 회피하고, 타격이 i-frame/패링 창 한가운데 오도록 입력 시점을 맞춤. 콤보 Gap에서 다음 타격 예고. 텔레그래프 공격 피격률 74~83% → 43~53%(실측).", "player_ai.py _choose() · skill_fsm_factory_v2.py"],
+  ["ok",   "실행 방법 / 파일 구조", "<i>README 갱신.</i> 진입점 <code>main_menu.py</code>, <code>src/</code> 패키지 구조 반영. 도구는 경로 부트스트랩 추가로 <code>python tools/x.py</code>·<code>python -m tools.x</code> 모두 어느 위치에서든 실행(실측).", "README.md · tools/*.py"],
+  ["ok",   "밸런스 목표 (60~70%)", "<i>재조정됨.</i> <code>tools/retune_balance.py</code>: 보스는 공격력×k·HP×√k로 등급 목표(일반 65%·입문 90%·엔드게임 40%) 맞춤, 캐릭터는 스탯 11개를 직업 평균 쪽으로 절반 압축(순위 유지). 직업 평균 50~79%, 극단(0%/100%) 조합 7%.", "아래 히트맵 · data/*_stats.csv"],
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LABEL = { ok: "✓ 구현", part: "△ 부분", fail: "✗ 미구현" };
+
+// tooltip
+const tip = $("#tip");
+function bindTip(el, html) {
+  el.addEventListener("mousemove", e => {
+    tip.innerHTML = html; tip.style.opacity = 1;
+    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+    const y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  });
+  el.addEventListener("mouseleave", () => tip.style.opacity = 0);
+}
+
+// meta + KPIs
+const counts = CHECKS.reduce((a, c) => (a[c[0]]++, a), { ok: 0, part: 0, fail: 0 });
+const uniqTrees = new Set(DATA.bosses.map(b => DATA.trees[b].bt.join("|"))).size;
+const wins = DATA.bosses.flatMap(b => DATA.chars.map(c => DATA.matrix[b][c].win));
+const avgWin = wins.reduce((a, b) => a + b, 0) / wins.length;
+const polar = wins.filter(w => w === 0 || w === 1).length / wins.length;
+$("#meta").textContent = `생성 ${DATA.generated} · 시뮬레이션 조합당 ${DATA.N}전 × ${DATA.bosses.length} 보스 × ${DATA.chars.length} 캐릭터 (AI skill ${DATA.aiSkill})`;
+$("#summary").innerHTML = [
+  ["README 항목", CHECKS.length, `<span class="badge ok">✓ ${counts.ok}</span> <span class="badge part">△ ${counts.part}</span> <span class="badge fail">✗ ${counts.fail}</span>`],
+  ["서로 다른 보스 BT", `${uniqTrees} / ${DATA.bosses.length}`, "의도: balanced + 프리셋 5종 = 6"],
+  ["로드된 스킬 그룹", DATA.counts.groups, DATA.counts.groups ? `콤보 ${(DATA.combos || []).length} · 프리셋 ${DATA.counts.groups - (DATA.combos || []).length}` : "skill_groups.csv 누락"],
+  ["평균 플레이어 승률", (avgWin * 100).toFixed(0) + "%", "목표 60%"],
+  ["0% 또는 100% 조합", (polar * 100).toFixed(0) + "%", "승률 양극화"],
+].map(([l, v, s]) => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join("");
+
+// checklist
+function renderChecks(f) {
+  $("#checklist").innerHTML = CHECKS.filter(c => f === "all" || c[0] === f).map(([s, name, body, ev]) =>
+    `<tr><td><span class="badge ${s}">${LABEL[s]}</span></td><td><b>${name}</b></td><td>${body}</td><td class="ev">${esc(ev)}</td></tr>`).join("");
+}
+document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderChecks(b.dataset.f);
+}));
+renderChecks("all");
+
+// trees
+const unresolved = DATA.bosses.filter(b => !DATA.trees[b].resolved);
+$("#treeCallout").innerHTML = unresolved.length || DATA.counts.groups === 0
+  ? `<div class="callout"><b>${unresolved.length}종 보스가 프리셋을 찾지 못하고 balanced로 폴백.</b> 로드된 스킬 그룹 ${DATA.counts.groups}개 — <code>data/skill_groups.csv</code>와 <code>monster_stats.csv</code>의 <code>skill_preset</code> 확인 필요.</div>`
+  : `<div class="callout" style="border-color:var(--good);background:var(--good-bg)"><b>15종 보스 모두 의도한 프리셋으로 BT 생성.</b> 서로 다른 BT ${uniqTrees}종, 로드된 스킬 그룹 ${DATA.counts.groups}개.</div>`;
+$("#trees").innerHTML = DATA.bosses.map(b => {
+  const t = DATA.trees[b];
+  const ok = t.resolved;
+  return `<div class="tree-card"><h4><span>${esc(DATA.bossNames[b])}</span>
+    <span class="badge ${ok ? "ok" : "fail"}">${ok ? "✓ 의도대로" : "✗ 폴백"}</span></h4>
+    <div class="claim" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">프리셋 <code>${esc(t.preset)}</code>${ok ? "" : " → 실제 balanced"}</div>
+    <div class="chips">${t.bt.map(n => `<span class="chip">${esc(n)}</span>`).join("")}</div></div>`;
+}).join("");
+
+// gantt
+const inTree = new Set(DATA.bosses.flatMap(b => DATA.trees[b].bt));
+const comboLen = c => c.tele + c.steps.reduce((a, st) => a + st.dur, 0);
+const maxT = Math.ceil(Math.max(...DATA.skills.map(s => s.tele + s.exec + s.rec), ...(DATA.combos || []).map(comboLen)));
+const sk = [...DATA.skills].sort((a, b) => (inTree.has(b.name) - inTree.has(a.name)) || (b.tele + b.exec + b.rec) - (a.tele + a.exec + a.rec));
+const g = $("#gantt");
+const pct = t => (t / maxT * 100) + "%";
+sk.forEach(s => {
+  const row = document.createElement("div");
+  row.className = "gantt-row" + (inTree.has(s.name) ? "" : " dim");
+  const segs = [["tele", "Telegraph", "--series-1", 0, s.tele], ["exec", "Hit", "--series-2", s.tele, s.exec], ["rec", "Recovery", "--series-3", s.tele + s.exec, s.rec]];
+  row.innerHTML = `<div class="gname">${inTree.has(s.name) ? '<span class="dot"></span>' : ""}${esc(s.name)}</div><div class="track"></div>
+    <div class="gmeta"><span class="badge ${s.tele > 0 ? "neutral" : "part"}">${s.tele > 0 ? s.danger : "예고 없음"}</span>
+    <span class="badge ${s.parry ? "neutral" : "part"}">${s.parry ? "패링 가능" : "패링 불가"}</span>
+    <span class="badge neutral">×${s.mult} ${s.element}</span></div>`;
+  const track = row.querySelector(".track");
+  segs.forEach(([k, label, color, start, dur]) => {
+    if (dur <= 0) return;
+    const d = document.createElement("div");
+    d.className = "seg";
+    d.style.left = `calc(${pct(start)} + 1px)`; d.style.width = `calc(${pct(dur)} - 2px)`;
+    d.style.background = `var(${color})`;
+    track.appendChild(d);
+    bindTip(d, `<b>${esc(s.name)} · ${label}</b><br>${dur.toFixed(2)}s (${start.toFixed(2)}–${(start + dur).toFixed(2)}s)<br>쿨다운 ${s.cd}s · ${s.parry ? "패링 가능" : "패링 불가"}${k === "rec" && !s.punish ? "<br>취약 판정 없음 (공격 기회 아님)" : ""}${inTree.has(s.name) ? "" : "<br><i>현재 어떤 보스 BT에도 없음</i>"}`);
+  });
+  g.appendChild(row);
+});
+// combos
+if ((DATA.combos || []).length) {
+  const hdr = document.createElement("div");
+  hdr.style.cssText = "margin:14px 0 6px;font-size:12.5px;font-weight:600;color:var(--text-secondary)";
+  hdr.textContent = "콤보 (skill_groups.csv)";
+  g.appendChild(hdr);
+}
+(DATA.combos || []).forEach(c => {
+  const used = inTree.has(c.name);
+  const row = document.createElement("div");
+  row.className = "gantt-row" + (used ? "" : " dim");
+  const hits = c.steps.filter(st => st.type === "hit" || st.type === "attack").length;
+  row.innerHTML = `<div class="gname">${used ? '<span class="dot"></span>' : ""}${esc(c.name)}</div><div class="track"></div>
+    <div class="gmeta"><span class="badge neutral">${c.tele > 0 ? c.danger : "예고 없음"}</span>
+    <span class="badge neutral">${hits}타</span><span class="badge neutral">CD ${c.cd}s</span></div>`;
+  const track = row.querySelector(".track");
+  const add = (start, dur, color, html) => {
+    if (dur <= 0) return;
+    const d = document.createElement("div");
+    d.className = "seg";
+    d.style.left = `calc(${pct(start)} + 1px)`; d.style.width = `calc(${pct(dur)} - 2px)`;
+    d.style.background = `var(${color})`;
+    track.appendChild(d); bindTip(d, html);
+  };
+  add(0, c.tele, "--series-1", `<b>${esc(c.name)} · Telegraph</b><br>${c.tele.toFixed(2)}s`);
+  let t0 = c.tele;
+  c.steps.forEach((st, i) => {
+    const color = st.type === "gap" || st.type === "recovery" ? "--series-3" : "--series-2";
+    const what = st.type === "gap" ? "Gap (짧은 공격 기회)" : st.type === "recovery" ? "Recovery (공격 기회)" : `Hit ×${st.mult} · ${st.parry ? "패링 가능" : "패링 불가"}`;
+    add(t0, st.dur, color, `<b>${esc(c.name)} · ${i + 1}단계 ${esc(st.name)}</b><br>${what}<br>${st.dur.toFixed(2)}s (${t0.toFixed(2)}–${(t0 + st.dur).toFixed(2)}s)`);
+    t0 += st.dur;
+  });
+  g.appendChild(row);
+});
+const ax = document.createElement("div");
+ax.className = "axis";
+ax.innerHTML = `<div></div><div class="ticks">${Array.from({ length: maxT + 1 }, (_, i) => `<span style="left:${pct(i)}">${i}s</span>`).join("")}</div><div></div>`;
+g.appendChild(ax);
+
+// usage bars
+const usage = Object.entries(DATA.usage);
+const total = usage.reduce((a, [, v]) => a + v, 0);
+const maxU = Math.max(...usage.map(([, v]) => v));
+$("#usageBars").innerHTML = usage.map(([n, v]) =>
+  `<div class="bar-row" data-n="${esc(n)}" data-v="${v}"><div class="gname">${esc(n)}</div><div><div class="bar" style="width:${v / maxU * 100}%"></div></div><div class="v">${(v / total * 100).toFixed(1)}%</div></div>`).join("");
+document.querySelectorAll("#usageBars .bar-row").forEach(r => bindTip(r, `<b>${esc(r.dataset.n)}</b><br>${Number(r.dataset.v).toLocaleString()}회 발동`));
+
+const [topName, topV] = usage[0];
+$("#usageLede").innerHTML = `가장 많이 나온 공격은 <b>${esc(topName)}</b> (${(topV / total * 100).toFixed(0)}%). ` +
+  (topName === "Basic Swipe" ? "텔레그래프 없음·쿨다운 0·패링 불가 공격이 주력이라 \"Read &amp; React\" 컨셉과 어긋남 — 다른 공격이 쿨다운일 때 Selector가 항상 이 공격으로 떨어지기 때문." : "");
+
+// heatmap
+$("#wrLede").textContent = `플레이어 AI(반응 성공률 ${DATA.aiSkill * 100}%) 승률. 조합당 ${DATA.N}전, 시드 고정. 행 = 보스(평균 승률 낮은 순), 열 = 캐릭터.`;
+const SEQ = ["--seq-0", "--seq-1", "--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"];
+const cs = getComputedStyle(document.documentElement);
+const hex = v => cs.getPropertyValue(v).trim();
+function mix(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(",")})`; }
+function seq(v) { const x = v * (SEQ.length - 1), i = Math.min(Math.floor(x), SEQ.length - 2); return mix(hex(SEQ[i]), hex(SEQ[i + 1]), x - i); }
+const bossAvg = b => DATA.chars.reduce((a, c) => a + DATA.matrix[b][c].win, 0) / DATA.chars.length;
+const charAvg = c => DATA.bosses.reduce((a, b) => a + DATA.matrix[b][c].win, 0) / DATA.bosses.length;
+const bossesSorted = [...DATA.bosses].sort((a, b) => bossAvg(a) - bossAvg(b));
+const ckAvg = DATA.matrix.cursed_knight ? Math.round(bossAvg("cursed_knight") * 100) : null;
+$("#wrCallout").innerHTML = `밸런스 목표 60~70% 대비: ${ckAvg !== null ? `Cursed Knight 평균 ${ckAvg}% (README 예시 58.2%), ` : ""}전체 평균 ${(avgWin * 100).toFixed(0)}%, 0%/100% 극단 조합 ${(polar * 100).toFixed(0)}%. 보스 등급 목표: 일반 65% · 입문 90% · 엔드게임 40%.`;
+let hm = `<thead><tr><th></th>${DATA.chars.map(c => `<th class="col">${esc(DATA.charNames[c])}</th>`).join("")}<th class="col">보스 평균</th></tr></thead><tbody>`;
+bossesSorted.forEach(b => {
+  hm += `<tr><th style="text-align:right">${esc(DATA.bossNames[b])}</th>`;
+  DATA.chars.forEach(c => {
+    const m = DATA.matrix[b][c];
+    hm += `<td data-b="${b}" data-c="${c}" style="background:${seq(m.win)};color:${m.win > 0.5 ? "#fff" : "#191919"}">${Math.round(m.win * 100)}</td>`;
+  });
+  hm += `<td class="avg">${Math.round(bossAvg(b) * 100)}%</td></tr>`;
+});
+hm += `<tr><th style="text-align:right;color:var(--text-secondary)">캐릭터 평균</th>${DATA.chars.map(c => `<td class="avg">${Math.round(charAvg(c) * 100)}%</td>`).join("")}<td class="avg"></td></tr></tbody>`;
+$("#heatmap").innerHTML = hm;
+document.querySelectorAll("#heatmap td[data-b]").forEach(td => {
+  const m = DATA.matrix[td.dataset.b][td.dataset.c];
+  bindTip(td, `<b>${esc(DATA.charNames[td.dataset.c])} vs ${esc(DATA.bossNames[td.dataset.b])}</b><br>승률 ${(m.win * 100).toFixed(0)}% · 시간초과 ${(m.timeout * 100).toFixed(0)}%<br>평균 전투 ${m.time}s · 도달 Phase ${m.phase}<br>플레이어 잔여 HP ${m.hp}% · 보스 잔여 HP ${m.bossHp}%`);
+});
+
+$("#foot").innerHTML = `재생성: <code>python -m tools.build_report [조합당 전투수]</code> · 체크리스트 문구는 <code>tools/report_template.html</code>의 <code>CHECKS</code> 배열에서 수정`;
+</script>
+</body>
+</html>
