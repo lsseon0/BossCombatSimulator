@@ -9,6 +9,8 @@ from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 import networkx as nx
 import math
 
+from src.ai.bt_composite import Sequence
+
 
 class AIDecisionVisualizer:
     """
@@ -34,8 +36,7 @@ class AIDecisionVisualizer:
         # Graph structure for decision tree
         self.graph = nx.DiGraph()
         self.node_positions = {}
-        self.node_visual_objects = {}  # Store patches for updating
-        self.edge_visual_objects = {}  # Store arrow patches
+        self.artists = []  # Everything redrawn each update (boxes, arrows, text)
 
         # Color scheme
         self.colors = {
@@ -51,13 +52,9 @@ class AIDecisionVisualizer:
         # Setup the axis
         self.ax.clear()
         self.ax.set_xlim(-0.5, 10.5)
-        self.ax.set_ylim(-0.5, 10.5)
+        self.ax.set_ylim(-3.0, 10.2)  # Below 0 is the info panel
         self.ax.axis('off')
-        self.ax.set_aspect('equal')
-
-        # Title
-        self.ax.text(5, 9.5, f"{player_name} AI Decision Tree",
-                    fontsize=12, fontweight='bold', ha='center')
+        self.ax.set_title(f"{player_name} AI Decision Tree", fontsize=12, fontweight='bold')
 
         # Build the decision tree structure
         self._build_decision_tree()
@@ -113,19 +110,19 @@ class AIDecisionVisualizer:
 
         # Calculate positions (hierarchical layout with spacing)
         # Vertical spacing: 1.5 units between levels
-        # Horizontal spacing: 3.0 units between siblings
+        # Horizontal spacing: 3.2 units between siblings (nodes are 2.7 wide)
         self.node_positions = {
             'root': (5, 9.5),
             'state_check': (5, 8.0),
             'reaction_timer': (5, 6.5),
             'check_telegraph': (5, 5.0),
-            'react_to_telegraph': (1.5, 3.5),
+            'react_to_telegraph': (1.8, 3.5),
             'check_boss_vulnerable': (5, 3.5),
-            'exploit_opening': (3, 2.0),
+            'exploit_opening': (1.8, 2.0),
             'check_proactive_attack': (5, 2.0),
-            'proactive_attack': (7, 2.0),
-            'aggressive_positioning': (3, 0.5),
-            'maintain_distance': (7, 0.5),
+            'proactive_attack': (8.2, 2.0),
+            'aggressive_positioning': (3.4, 0.5),
+            'maintain_distance': (6.6, 0.5),
         }
 
     def _build_pvp_ai_tree(self):
@@ -172,26 +169,20 @@ class AIDecisionVisualizer:
             'state_check': (5, 8.0),
             'reaction_timer': (5, 6.5),
             'check_opponent_attack': (5, 5.0),
-            'react_to_attack': (1.5, 3.5),
+            'react_to_attack': (1.8, 3.5),
             'check_opponent_vulnerable': (5, 3.5),
-            'punish_opponent': (3, 2.0),
+            'punish_opponent': (1.8, 2.0),
             'check_should_attack': (5, 2.0),
-            'initiate_attack': (7, 2.0),
+            'initiate_attack': (8.2, 2.0),
             'manage_spacing': (5, 0.5),
         }
 
     def update(self, current_time=0.0):
         """Update visualization based on current AI state"""
         # Clear previous visual objects
-        for obj in self.node_visual_objects.values():
-            if obj is not None:
-                obj.remove()
-        for obj in self.edge_visual_objects.values():
-            if obj is not None:
-                obj.remove()
-
-        self.node_visual_objects.clear()
-        self.edge_visual_objects.clear()
+        for obj in self.artists:
+            obj.remove()
+        self.artists.clear()
 
         # Draw edges first (so they appear behind nodes)
         self._draw_edges()
@@ -280,8 +271,8 @@ class AIDecisionVisualizer:
             center2 = self.node_positions[target]
 
             # Node dimensions
-            node_width = 2.2
-            node_height = 0.8
+            node_width = 2.7
+            node_height = 0.9
 
             # Calculate direction vector
             dx = center2[0] - center1[0]
@@ -305,8 +296,7 @@ class AIDecisionVisualizer:
                 linestyle='-',
                 mutation_scale=20
             )
-            self.ax.add_patch(arrow)
-            self.edge_visual_objects[edge] = arrow
+            self.artists.append(self.ax.add_patch(arrow))
 
     def _draw_nodes(self):
         """Draw decision nodes with status coloring"""
@@ -346,9 +336,9 @@ class AIDecisionVisualizer:
                 color = self.colors['inactive']
                 alpha = 0.3
 
-            # Node size based on type (INCREASED)
-            width = 2.2 if node_type == 'action' else 2.0
-            height = 0.8
+            # Node size (the box padding adds 0.08 on each side)
+            width = 2.54
+            height = 0.74
 
             # Draw node box
             box = FancyBboxPatch(
@@ -361,66 +351,65 @@ class AIDecisionVisualizer:
                 linewidth=4 if node in active_path else 2,
                 zorder=2
             )
-            self.ax.add_patch(box)
-            self.node_visual_objects[node] = box
+            self.artists.append(self.ax.add_patch(box))
 
             # Draw label (LARGER FONT)
-            text = self.ax.text(
+            self.artists.append(self.ax.text(
                 pos[0], pos[1], label,
                 fontsize=11 if node_type == 'action' else 10,
                 fontweight='bold' if node in active_path else 'normal',
                 ha='center', va='center',
-                color='black' if alpha > 0.5 else 'white',
+                color='black' if alpha > 0.5 else '#444444',
                 zorder=3
-            )
+            ))
 
     def _draw_info_panel(self):
         """Draw info panel with current decision details"""
         decision_details = self.ai.decision_details if hasattr(self.ai, 'decision_details') else {}
         last_decision = self.ai.last_decision if hasattr(self.ai, 'last_decision') else None
 
-        # Info box background (LARGER)
+        def add_text(x, y, text, size, color, weight='normal'):
+            self.artists.append(self.ax.text(
+                x, y, text, fontsize=size, fontweight=weight, color=color,
+                ha='left', va='top', zorder=3))
+
+        # Info box sits under the tree so it never covers a node
         info_box = FancyBboxPatch(
-            (0.1, 0.1), 5.5, 2.0,
+            (0.5, -2.8), 9.0, 2.4,
             boxstyle="round,pad=0.08",
             edgecolor='white',
             facecolor='#333333',
-            alpha=0.8,
+            alpha=0.9,
             zorder=1
         )
-        self.ax.add_patch(info_box)
+        self.artists.append(self.ax.add_patch(info_box))
 
-        # Current decision (LARGER FONT)
-        y_pos = 1.9
-        self.ax.text(0.2, y_pos, "Current Decision:", fontsize=10, fontweight='bold',
-                    color='white', ha='left', va='top', zorder=3)
-        y_pos -= 0.35
+        add_text(0.7, -0.5, "Current Decision:", 10, 'white', 'bold')
 
         if last_decision:
-            decision_display = last_decision.replace('_', ' ').title()
-            self.ax.text(0.3, y_pos, f"• {decision_display}", fontsize=9,
-                        color='#FFD700', ha='left', va='top', zorder=3)
-            y_pos -= 0.28
+            add_text(3.6, -0.5, last_decision.replace('_', ' ').title(), 10, '#FFD700', 'bold')
 
-            # Show details for current decision
-            if last_decision in decision_details:
-                details = decision_details[last_decision]
-                for key, value in details.items():
-                    if key != 'result':
-                        self.ax.text(0.4, y_pos, f"{key}: {value}", fontsize=8,
-                                    color='#CCCCCC', ha='left', va='top', zorder=3)
-                        y_pos -= 0.22
-                        if y_pos < 0.2:
-                            break
+            # The AI stores its reasons under the condition node (check_...) that led here,
+            # so fall back to the conditions on the way to this action
+            nodes = [last_decision]
+            if last_decision in self.graph:
+                nodes += list(self.graph.predecessors(last_decision))
+            found = next((decision_details[n] for n in nodes if decision_details.get(n)), {})
+
+            # Details in two columns, up to 3 rows each
+            details = [(k, v) for k, v in found.items() if k != 'result']
+            for n, (key, value) in enumerate(details[:6]):
+                add_text(0.7 + 4.5 * (n // 3), -1.15 - 0.55 * (n % 3), f"{key}: {value}", 9, '#CCCCCC')
         else:
-            self.ax.text(0.3, y_pos, "Idle", fontsize=9,
-                        color='#888888', ha='left', va='top', zorder=3)
+            add_text(3.6, -0.5, "Idle", 10, '#AAAAAA')
 
 
 class BehaviorTreeVisualizer:
     """
     Visualizes Behavior Tree structure for boss AI
-    Shows tree hierarchy with node status
+    Shows the tree left to right with the running path highlighted.
+    Each Sequence is one box: its condition/cooldown/action steps are not drawn,
+    otherwise a boss tree has far too many nodes to read.
     """
 
     def __init__(self, ax, bt_root, entity_name):
@@ -439,15 +428,13 @@ class BehaviorTreeVisualizer:
         # Graph structure
         self.graph = nx.DiGraph()
         self.node_positions = {}
-        self.node_visual_objects = {}
-        self.edge_visual_objects = {}
+        self.artists = []  # Everything redrawn each update (boxes, arrows, text)
 
         # Color scheme (same as decision visualizer)
         self.colors = {
             'success': '#00FF00',
-            'failure': '#FF4444',
             'running': '#FFD700',
-            'inactive': '#888888',
+            'inactive': '#CCCCCC',  # Failed or not evaluated (a BTNode starts as FAILURE)
         }
 
         # Setup axis
@@ -455,11 +442,7 @@ class BehaviorTreeVisualizer:
         self.ax.set_xlim(-0.5, 10.5)
         self.ax.set_ylim(-0.5, 10.5)
         self.ax.axis('off')
-        self.ax.set_aspect('equal')
-
-        # Title
-        self.ax.text(5, 9.5, f"{entity_name} Behavior Tree",
-                    fontsize=12, fontweight='bold', ha='center')
+        self.ax.set_title(f"{entity_name} Behavior Tree", fontsize=12, fontweight='bold')
 
         # Build tree structure
         self._build_tree_structure()
@@ -469,106 +452,61 @@ class BehaviorTreeVisualizer:
         if self.bt_root is None:
             return
 
-        # Traverse tree and build graph
-        self._traverse_tree(self.bt_root, None, 0, 0)
+        self._traverse_tree(self.bt_root, None, 0)
 
-        # Calculate positions using hierarchical layout
-        if len(self.graph.nodes()) > 0:
-            try:
-                # Use spring layout as fallback
-                self.node_positions = nx.spring_layout(self.graph, k=2, iterations=50)
-                # Scale to fit our coordinate system
-                for node in self.node_positions:
-                    x, y = self.node_positions[node]
-                    self.node_positions[node] = (x * 4 + 5, -y * 6 + 6)
-            except:
-                # Fallback to simple layout
-                self.node_positions = {node: (5, 5) for node in self.graph.nodes()}
+        # Leaves share the height evenly; a parent is centred on its children
+        leaves = [n for n in self.graph.nodes() if self.graph.out_degree(n) == 0]
+        depth = nx.get_node_attributes(self.graph, 'depth')
+        self.row_step = min(10.0 / len(leaves), 1.6)
+        self.col_step = 10.0 / (max(depth.values()) + 1)
+        top = 5 + self.row_step * (len(leaves) - 1) / 2
+        rows = {n: top - i * self.row_step for i, n in enumerate(leaves)}
+        for n in reversed(list(self.graph.nodes())):  # Children were added after their parent
+            if n not in rows:
+                children = [rows[ch] for ch in self.graph.successors(n)]
+                rows[n] = (children[0] + children[-1]) / 2
+        self.node_positions = {n: ((depth[n] + 0.5) * self.col_step, rows[n]) for n in rows}
 
-    def _traverse_tree(self, node, parent_id, depth, sibling_index):
+    @staticmethod
+    def _children(node):
+        """Children to draw: composites have .children, decorators have .child"""
+        if isinstance(node, Sequence):
+            return []
+        if hasattr(node, 'children'):
+            return node.children
+        child = getattr(node, 'child', None)
+        return [child] if child is not None else []
+
+    def _traverse_tree(self, node, parent_id, depth):
         """Recursively traverse BT and build graph"""
-        if node is None:
-            return
-
         # Create unique ID for this node
         node_id = f"{node.name}_{id(node)}"
+        self.graph.add_node(node_id, label=node.name, depth=depth, bt_node=node)
 
-        # Add to graph
-        node_label = node.name
-        node_type = node.__class__.__name__
-        self.graph.add_node(node_id, label=node_label, node_type=node_type, bt_node=node)
-
-        # Add edge from parent
         if parent_id is not None:
             self.graph.add_edge(parent_id, node_id)
 
-        # Traverse children if composite node
-        if hasattr(node, 'children'):
-            for i, child in enumerate(node.children):
-                self._traverse_tree(child, node_id, depth + 1, i)
+        for child in self._children(node):
+            self._traverse_tree(child, node_id, depth + 1)
 
-    def _get_node_edge_point(self, center, direction, width, height):
-        """
-        Calculate the point where a line from center intersects the node's edge
-        (Same as AIDecisionVisualizer)
-        """
-        cx, cy = center
-        dx, dy = direction
-
-        if abs(dx) < 1e-6 and abs(dy) < 1e-6:
-            return center
-
-        hw = width / 2.0
-        hh = height / 2.0
-
-        length = math.sqrt(dx * dx + dy * dy)
-        if length < 1e-6:
-            return center
-        dx /= length
-        dy /= length
-
-        # Right edge
-        if dx > 1e-6:
-            t = hw / dx
-            y = cy + t * dy
-            if abs(y - cy) <= hh:
-                return (cx + hw, y)
-
-        # Left edge
-        if dx < -1e-6:
-            t = -hw / dx
-            y = cy + t * dy
-            if abs(y - cy) <= hh:
-                return (cx - hw, y)
-
-        # Bottom edge
-        if dy > 1e-6:
-            t = hh / dy
-            x = cx + t * dx
-            if abs(x - cx) <= hw:
-                return (x, cy + hh)
-
-        # Top edge
-        if dy < -1e-6:
-            t = -hh / dy
-            x = cx + t * dx
-            if abs(x - cx) <= hw:
-                return (x, cy - hh)
-
-        return center
+    def _node_status(self, node_id):
+        """Status to show; a node only counts as running if its whole path is running"""
+        status = self.graph.nodes[node_id]['bt_node'].status.value.lower()
+        if status == 'running':
+            parent = next(self.graph.predecessors(node_id), None)
+            if parent is not None and self._node_status(parent) != 'running':
+                return 'inactive'
+        return status
 
     def update(self, current_time=0.0):
         """Update visualization based on BT node states"""
         # Clear previous objects
-        for obj in self.node_visual_objects.values():
-            if obj is not None:
-                obj.remove()
-        for obj in self.edge_visual_objects.values():
-            if obj is not None:
-                obj.remove()
+        for obj in self.artists:
+            obj.remove()
+        self.artists.clear()
 
-        self.node_visual_objects.clear()
-        self.edge_visual_objects.clear()
+        node_width = min(self.col_step * 0.85, 3.0) if self.node_positions else 0
+        node_height = min(self.row_step * 0.75, 0.9) if self.node_positions else 0
 
         # Draw edges
         for edge in self.graph.edges():
@@ -579,28 +517,21 @@ class BehaviorTreeVisualizer:
             center1 = self.node_positions[source]
             center2 = self.node_positions[target]
 
-            # Node dimensions (BT nodes)
-            node_width = 1.8
-            node_height = 0.9
+            # Right edge of the parent to left edge of the child, so no arrow crosses a box
+            pos1 = (center1[0] + node_width / 2, center1[1])
+            pos2 = (center2[0] - node_width / 2, center2[1])
 
-            # Calculate direction vector
-            dx = center2[0] - center1[0]
-            dy = center2[1] - center1[1]
-
-            # Get edge points on node boundaries
-            pos1 = self._get_node_edge_point(center1, (dx, dy), node_width, node_height)
-            pos2 = self._get_node_edge_point(center2, (-dx, -dy), node_width, node_height)
-
+            is_running = self._node_status(target) == 'running'
             arrow = FancyArrowPatch(
                 pos1, pos2,
-                arrowstyle='->,head_width=0.2,head_length=0.2',
-                color='white',
-                linewidth=1,
-                alpha=0.5,
+                arrowstyle='->,head_width=0.2,head_length=0.3',
+                color='#D4A000' if is_running else '#999999',
+                linewidth=3 if is_running else 1,
+                mutation_scale=15,
+                shrinkA=0, shrinkB=0,
                 zorder=1
             )
-            self.ax.add_patch(arrow)
-            self.edge_visual_objects[edge] = arrow
+            self.artists.append(self.ax.add_patch(arrow))
 
         # Draw nodes
         for node_id in self.graph.nodes():
@@ -610,13 +541,7 @@ class BehaviorTreeVisualizer:
             pos = self.node_positions[node_id]
             node_data = self.graph.nodes[node_id]
             label = node_data.get('label', 'Node')
-            bt_node = node_data.get('bt_node')
-
-            # Get node status
-            if bt_node and hasattr(bt_node, 'status'):
-                status = bt_node.status.value.lower()
-            else:
-                status = 'inactive'
+            status = self._node_status(node_id)
 
             # Determine color
             color = self.colors.get(status, self.colors['inactive'])
@@ -624,24 +549,23 @@ class BehaviorTreeVisualizer:
 
             # Draw node (LARGER)
             box = FancyBboxPatch(
-                (pos[0] - 0.9, pos[1] - 0.45),
-                1.8, 0.9,
-                boxstyle="round,pad=0.08",
-                edgecolor='white' if status == 'running' else 'black',
+                (pos[0] - node_width / 2 + 0.05, pos[1] - node_height / 2 + 0.05),
+                node_width - 0.1, node_height - 0.1,
+                boxstyle="round,pad=0.05",
+                edgecolor='black',
                 facecolor=color,
                 alpha=alpha,
-                linewidth=3 if status == 'running' else 2,
+                linewidth=2.5 if status == 'running' else 1,
                 zorder=2
             )
-            self.ax.add_patch(box)
-            self.node_visual_objects[node_id] = box
+            self.artists.append(self.ax.add_patch(box))
 
             # Draw label (LARGER FONT)
-            self.ax.text(
+            self.artists.append(self.ax.text(
                 pos[0], pos[1], label,
-                fontsize=10,
+                fontsize=9,
                 fontweight='bold' if status == 'running' else 'normal',
                 ha='center', va='center',
                 color='black',
                 zorder=3
-            )
+            ))

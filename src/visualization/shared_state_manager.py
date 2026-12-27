@@ -174,11 +174,12 @@ class DummyAIProxy:
     실제 AI 대신 SharedStateManager에서 데이터를 가져옴
     """
 
-    def __init__(self, state_manager, ai_name):
+    def __init__(self, state_manager, ai_name, fights_boss):
         """
         Args:
             state_manager: SharedStateManager
             ai_name: AI 이름
+            fights_boss: True면 PlayerAI(보스전), False면 PvPAI
         """
         self.state_manager = state_manager
         self.ai_name = ai_name
@@ -190,7 +191,7 @@ class DummyAIProxy:
         self.decision_details = {}
 
         # PlayerAI인지 PvPAI인지 구분용
-        if 'boss' in ai_name.lower():
+        if fights_boss:
             self.boss = True  # PlayerAI 감지용
         else:
             self.opponent = True  # PvPAI 감지용
@@ -221,7 +222,7 @@ def create_shared_visualization_system(entities, ais):
 
     # AI Proxy 생성 (visualizer용)
     ai_proxies = {}
-    for name in ais.keys():
-        ai_proxies[name] = DummyAIProxy(state_manager, name)
+    for name, ai in ais.items():
+        ai_proxies[name] = DummyAIProxy(state_manager, name, fights_boss=hasattr(ai, 'boss'))
 
     return state_manager, ai_proxies

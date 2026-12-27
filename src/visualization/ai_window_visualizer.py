@@ -59,7 +59,7 @@ class SeparateAIWindow:
         if player_ai and (boss_ai or boss_bt):
             # Two panels (player + boss)
             self.fig, (self.ax_player, self.ax_boss) = plt.subplots(
-                1, 2, figsize=(10, 5)
+                1, 2, figsize=(16, 8)
             )
             self.fig.suptitle('AI Decision Visualization', fontsize=12, fontweight='bold')
 
@@ -81,7 +81,7 @@ class SeparateAIWindow:
 
         elif player_ai:
             # Single panel (player only)
-            self.fig, self.ax_player = plt.subplots(1, 1, figsize=(7, 5))
+            self.fig, self.ax_player = plt.subplots(1, 1, figsize=(9, 7))
             self.fig.suptitle(f'{player_name} AI Decision Visualization',
                             fontsize=12, fontweight='bold')
             self.player_viz = AIDecisionVisualizer(
@@ -92,7 +92,7 @@ class SeparateAIWindow:
 
         elif boss_ai or boss_bt:
             # Single panel (boss only)
-            self.fig, self.ax_boss = plt.subplots(1, 1, figsize=(7, 5))
+            self.fig, self.ax_boss = plt.subplots(1, 1, figsize=(9, 7))
             self.fig.suptitle(f'{boss_name} AI Visualization',
                             fontsize=12, fontweight='bold')
 
@@ -152,7 +152,7 @@ class SeparateAIWindow:
 
     def close(self):
         """Close the window"""
-        if self.anim:
+        if self.anim and self.anim.event_source:  # None once the user closed the window
             self.anim.event_source.stop()
         plt.close(self.fig)
 
@@ -180,14 +180,10 @@ class DualAIWindow:
         self.update_interval = update_interval
 
         # Create two separate figures (compact size)
-        self.fig1 = plt.figure(figsize=(6, 5))
-        self.fig1.suptitle(f'{p1_name} AI Decision Tree',
-                          fontsize=12, fontweight='bold')
+        self.fig1 = plt.figure(figsize=(9, 7))
         self.ax1 = self.fig1.add_subplot(1, 1, 1)
 
-        self.fig2 = plt.figure(figsize=(6, 5))
-        self.fig2.suptitle(f'{p2_name} AI Decision Tree',
-                          fontsize=12, fontweight='bold')
+        self.fig2 = plt.figure(figsize=(9, 7))
         self.ax2 = self.fig2.add_subplot(1, 1, 1)
 
         # Initialize visualizers
@@ -249,9 +245,9 @@ class DualAIWindow:
 
     def close(self):
         """Close both windows"""
-        if self.anim1:
+        if self.anim1 and self.anim1.event_source:  # None once the user closed the window
             self.anim1.event_source.stop()
-        if self.anim2:
+        if self.anim2 and self.anim2.event_source:  # None once the user closed the window
             self.anim2.event_source.stop()
         plt.close(self.fig1)
         plt.close(self.fig2)
