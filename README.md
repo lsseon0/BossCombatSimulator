@@ -1,10 +1,18 @@
-# Soulslike Boss Fight Simulator
+# 보스 전투 시뮬레이터
 
-소울라이크(Dark Souls, Elden Ring 스타일) 전투 AI 시스템 - **Behavior Tree + FSM 하이브리드 아키텍처**
+보스가 공격을 예고한 순간부터 캐릭터가 회피하거나 패링하고 반격하기까지의 과정을 재생합니다. 스탯이나 AI의 반응 성공률을 바꿔 같은 대결을 여러 번 돌릴 수 있습니다.
 
 ![실시간 시뮬레이터에서 Hunter와 Cursed Knight가 싸우는 모습](docs/images/live_battle.gif)
 
 *실시간 시뮬레이터 화면 — Hunter vs Cursed Knight, 시드 2의 36.7초부터 9초*
+
+**패링 판정 시간을 늘리면 더 자주 이길까?**
+
+Hunter와 Cursed Knight의 전투를 조건별로 300회씩 돌렸습니다. 패링 판정 시간을 0.2초에서 0.3초로 늘렸을 때 승률은 70%에서 69%로 거의 달라지지 않았습니다. 이 AI는 타격 시점이 패링 판정 구간의 한가운데 오도록 입력합니다. 사람이 직접 조작할 때도 같은 결과가 나온다고 보기는 어렵습니다.
+
+[스탯별 승률 비교](#사용-예-어떤-스탯이-승패를-가르나) · [전투 화면 읽는 법](#전투-화면-읽는-법)
+
+## 빠른 시작
 
 ```bash
 git clone https://github.com/lsseon0/BossCombatSimulator.git
@@ -17,7 +25,7 @@ python tools/live_server.py
 
 ## 프로젝트 개요
 
-이 프로젝트는 **게임 AI 프로그래밍**의 핵심 패턴인 **Behavior Tree(행동 트리)**와 **Finite State Machine(FSM)**을 결합한 하이브리드 아키텍처로 구현된 보스 전투 시뮬레이터입니다.
+보스는 행동 트리(Behavior Tree)로 다음 행동을 고르고, 유한 상태 기계(FSM)로 공격 예고, 타격, 후딜레이를 순서대로 처리합니다.
 
 ### 핵심 특징
 
@@ -535,7 +543,3 @@ python -m tools.build_report 20     # 빠르게
 ## 라이선스
 
 MIT License
-
-## 작성자
-
-게임 AI 프로그래밍 포트폴리오 프로젝트
