@@ -2,6 +2,19 @@
 
 소울라이크(Dark Souls, Elden Ring 스타일) 전투 AI 시스템 - **Behavior Tree + FSM 하이브리드 아키텍처**
 
+![실시간 시뮬레이터에서 Hunter와 Cursed Knight가 싸우는 모습](docs/images/live_battle.gif)
+
+*실시간 시뮬레이터 화면 — Hunter vs Cursed Knight, 시드 2의 36.7초부터 9초*
+
+```bash
+git clone https://github.com/lsseon0/BossCombatSimulator.git
+cd BossCombatSimulator
+pip install numpy
+python tools/live_server.py
+```
+
+**목차** · [실시간 전투 시뮬레이터](#실시간-전투-시뮬레이터) · [다른 실행 방법](#다른-실행-방법) · [아키텍처](#아키텍처) · [게임 메커니즘](#게임-메커니즘) · [플레이어 AI](#플레이어-ai-read--react) · [밸런스 도구](#밸런스-도구) · [데이터 확장](#데이터-확장)
+
 ## 프로젝트 개요
 
 이 프로젝트는 **게임 AI 프로그래밍**의 핵심 패턴인 **Behavior Tree(행동 트리)**와 **Finite State Machine(FSM)**을 결합한 하이브리드 아키텍처로 구현된 보스 전투 시뮬레이터입니다.
@@ -13,21 +26,168 @@
 - **플레이어 메커니즘**: Dodge (i-frames), Parry (타이밍), Stamina 관리
 - **Phase 시스템**: 보스 체력에 따라 3단계 — Phase 2 신규 패턴 해금, Phase 3 텔레그래프 단축
 - **보스별 패턴 프리셋**: 15종 보스가 6가지 행동 트리(balanced + 프리셋 5종) 사용
-- **실시간 시각화**: 4-Panel 인터페이스 + Lerp 카메라
+- **실시간 웹 시뮬레이터**: 스탯을 바꾸면 실제 엔진이 즉시 다시 싸우고, AI의 판단 과정을 틱 단위로 표시
+- **데스크톱 시각화**: matplotlib 4-Panel 화면 + Lerp 카메라
 - **속성 시스템**: 5가지 속성(물리/화염/얼음/번개/암흑) 공격·저항
 - **데이터 드리븐**: CSV로 캐릭터 10종 / 보스 15종 / 스킬 31종 / 콤보 4종 / 프리셋 5종 관리
 
 ---
 
-## 실행 방법
+## 실시간 전투 시뮬레이터
+
+브라우저에서 보스·캐릭터·스탯·AI 실력을 바꾸면, 로컬 Python 서버가 **실제 전투 엔진으로 그 자리에서 새 전투를 계산**해 보여 주는 도구입니다. 전투가 어떻게 흘러가는지 눈으로 보고, 스탯 하나가 승률을 얼마나 바꾸는지 바로 측정할 수 있습니다.
+
+![실시간 시뮬레이터 전체 화면](docs/images/live_overview.png)
+
+### 실행
+
+```bash
+pip install numpy                        # 이 도구는 numpy만 있으면 됩니다
+python tools/live_server.py              # 브라우저가 자동으로 열림 (Ctrl+C로 종료)
+```
+
+| 옵션 | 설명 |
+|---|---|
+| `--port 9000` | 시작 포트 변경 (기본 8765) |
+| `--no-browser` | 브라우저를 자동으로 열지 않음 |
+
+포트가 이미 사용 중이면 다음 빈 포트(8766, 8767, …)를 자동으로 씁니다. 실제 주소는 콘솔에 출력됩니다. 서버는 `127.0.0.1`에만 열리므로 다른 PC에서는 접속할 수 없습니다.
+
+### 동작 원리
+
+```mermaid
+sequenceDiagram
+    participant U as 브라우저
+    participant S as live_server.py
+    participant E as 전투 엔진 (BT + FSM, PlayerAI)
+    U->>S: POST /api/battle (보스, 캐릭터, AI, 시드, 바꾼 스탯)
+    S->>S: 바꾼 스탯을 메모리에만 적용
+    loop 0.1초 틱, 승패가 날 때까지 (최대 300초)
+        S->>E: PlayerAI → Player → Boss 순서로 갱신
+        E-->>S: 위치 · HP · BT 노드 · FSM 상태 · 로그
+    end
+    S->>S: 스탯을 원래 값으로 복원
+    S-->>U: 전체 틱 기록 (JSON)
+    U->>U: 틱 사이를 보간해 재생
+```
+
+1. **값을 바꾸면** 0.35초 뒤 자동으로 요청이 나갑니다. 입력하는 동안 요청이 쌓이지 않게 하기 위한 지연입니다.
+2. **서버가 전투 한 판을 끝까지 계산**합니다. 60초짜리 전투(약 600틱)가 보통 수십 ms 안에 끝납니다.
+3. **브라우저가 기록을 재생**합니다. 0.1초 간격의 틱 사이를 보간해 부드럽게 움직이고, 배속과 되감기도 자유롭습니다.
+
+즉 화면을 그리면서 한 틱씩 계산하는 방식이 아니라, **요청할 때마다 새로 계산한 전투를 받아서 재생**하는 방식입니다. 그래서 결과를 기다리지 않고 원하는 순간으로 바로 이동할 수 있습니다. 전투 규칙은 모두 Python 엔진에 있고, JavaScript는 화면만 그립니다.
+
+### 전투 화면 읽는 법
+
+| 공격 예고 (Telegraph) | 회피 (Dodge) |
+|:---:|:---:|
+| ![공격 예고](docs/images/live_tele.png) | ![회피](docs/images/live_dodge.png) |
+| 링이 바깥 점선(공격 사거리)까지 차오르면 타격. 색은 위험도 | 파란 점선 = 무적(i-frame). 붉게 번쩍인 순간이 타격 판정 |
+| **패링 (Parry)** | **빈틈 (Recovery / Gap)** |
+| ![패링](docs/images/live_parry.png) | ![빈틈](docs/images/live_open.png) |
+| 보스 쪽으로 청록색 방패. 패링 창 안에서 맞으면 피해 무효 | 초록 링 = 보스 취약. 이때 넣는 공격은 피해 1.5배 |
+
+| 표시 | 의미 |
+|---|---|
+| 노랑 / 빨강 / 보라 링 | 예고 위험도 MEDIUM / HIGH / LETHAL |
+| 보스 안의 `P1` `P2` `P3` | 현재 Phase. 바뀌는 순간 `PHASE 2` 배너 표시 |
+| 떠오르는 숫자 | 피해량 (초록 `+`는 회복) |
+| 재생 바의 눈금 | 피격(빨강) · 반격(초록) · Phase 전환(보라) 시점 |
+
+**오른쪽 패널**은 AI 내부 상태를 틱 단위로 보여 줍니다.
+
+- **BT 노드** — 보스의 행동 트리가 지금 고른 행동 (예: `Heavy Slam`)
+- **FSM 상태** — 그 행동의 진행 단계 (예: `Heavy Slam: Telegraph[Heavy Slam]` → `Hit` → `Recovery`)
+- **플레이어** — HP, 스태미나, 현재 상태, 회피·패링·피격·반격 누적 횟수
+- **전투 로그** — AI의 판단 이유(`[AI] PUNISH! Attacking during opening!`)와 FSM 전이까지 화면과 같은 시점으로 표시. `AI 판단`, `FSM 전이` 체크박스로 숨길 수 있음
+
+**재생 조작**: `Space` 재생/정지 · `←` `→` 1초 이동 · `,` `.` 한 틱 이동 · 0.5~8배속 · 재생 바 드래그
+
+### 스탯 바꿔 보기
+
+![스탯 편집 패널과 승률 기록](docs/images/live_controls.png)
+
+이름 옆의 회색 숫자가 원래 값이고, 바꾼 칸은 파란 테두리로 표시됩니다.
+
+| 조작 | 하는 일 |
+|---|---|
+| **AI 반응 성공률** | 플레이어 AI가 공격 예고에 반응할 확률 (0~100%, 기본 85%). 플레이어 실력에 해당 |
+| **시드** | 난수 고정. 시드와 스탯이 같으면 항상 똑같은 전투가 나옴 |
+| **🎲 새 시드** | 같은 조건에서 다른 전개 보기 |
+| **바꾸면 자동 실행** | 끄면 여러 값을 바꾼 뒤 `⚔ 전투 실행`으로 한 번에 적용 |
+| **📊 승률 측정** | 현재 설정으로 N전(기본 50, 최대 500)을 돌려 아래 표에 기록 |
+| **원래 값으로** | 선택한 보스·캐릭터의 스탯을 CSV 값으로 되돌림 |
+
+| 대상 | 편집할 수 있는 스탯 |
+|---|---|
+| 보스 (10개) | HP, 공격력, 방어력, 이동 속도, 공격 사거리, Phase 2·3 진입 HP 비율, Phase 2·3 피해 배율, Phase 3 예고 시간 배율 |
+| 캐릭터 (14개) | HP, 방어력, 공격력, 스태미나, 스태미나 회복, 이동 속도, 무적 시간, 회피 쿨다운·비용, 패링 창·쿨다운·비용, 공격 비용·쿨다운 |
+
+바꾼 값은 메모리에서만 쓰이고 **CSV에는 저장되지 않습니다**. 영구히 반영하려면 `data/*.csv`를 직접 고치세요.
+
+### 사용 예: 어떤 스탯이 승패를 가르나?
+
+Hunter vs Cursed Knight에서 값을 **하나씩만** 바꿔 300전씩 측정한 결과입니다 (`/api/winrate`, 시드 42).
+
+| 바꾼 값 | 승률 | 평균 전투 시간 |
+|---|---:|---:|
+| 기본값 (AI 85%) | 70% | 63초 |
+| 보스 공격력 49 → 78 | 27% | 52초 |
+| 캐릭터 HP 310 → 465 | 99% | 66초 |
+| 패링 창 0.2초 → 0.3초 | 69% | 63초 |
+| AI 반응 성공률 85% → 50% | 19% | 45초 |
+| AI 반응 성공률 85% → 100% | 90% | 68초 |
+
+- **실력(반응률)의 영향이 큽니다.** 스탯이 같아도 반응률에 따라 승률이 19%에서 90%까지 벌어집니다.
+- **패링 창을 늘려도 승률은 거의 그대로입니다.** AI가 타격이 창 한가운데 오도록 입력 시점을 맞추므로, 창이 이미 충분히 넓은 것으로 보입니다.
+- 반대로 반응률 100%에서도 10%는 집니다. 예고가 없는 공격이나 스태미나·쿨다운 부족은 반응만으로 막을 수 없습니다.
+
+> 화면의 승률 측정은 매번 다른 난수를 쓰므로, 50전으로는 ±13%p 정도 흔들릴 수 있습니다. 작은 차이를 비교할 때는 300전 이상을 권장합니다.
+
+### HTTP API
+
+화면 없이 스크립트에서도 쓸 수 있습니다. 둘 다 JSON `POST`입니다.
+
+| 경로 | 요청 | 응답 |
+|---|---|---|
+| `/api/battle` | `boss`, `character`, `ai`, `seed`, `boss_stats`, `char_stats` | 승자, 전투 시간, 틱별 기록(`f`), 이벤트 로그(`e`), 사용한 시드 |
+| `/api/winrate` | 위와 같음 + `n` (1~500) | 승·패·시간초과 비율, 평균 전투 시간 |
+
+`boss`와 `character`만 필수입니다. ID는 `data/monster_stats.csv`, `data/character_stats.csv`의 첫 열입니다.
+
+```python
+import json, urllib.request
+
+body = {
+    "boss": "cursed_knight", "character": "default_hunter",
+    "ai": 0.85, "n": 300, "seed": 42,
+    "boss_stats": {"attack_damage": 78},      # 바꿀 스탯만 (CSV 열 이름)
+}
+req = urllib.request.Request("http://127.0.0.1:8765/api/winrate",
+                             json.dumps(body).encode(), {"Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(req)))
+# {'n': 300, 'win': 0.273..., 'loss': 0.726..., 'timeout': 0.0, 'avgTime': 51.9..., 'ms': ...}
+```
+
+### 서버 없이 보기 — 리플레이 파일
+
+`docs/battle_viewer.html`은 미리 기록한 150개 전투(보스 15 × 캐릭터 10)를 담은 파일입니다. 화면은 같지만 스탯 편집은 없습니다. GitHub에서는 코드로 보이므로, 내려받아 브라우저로 여세요.
+
+```bash
+python tools/build_viewer.py                  # 전 조합 1전씩 다시 기록 (약 6 MB)
+python tools/build_viewer.py --boss cursed_knight --character tank --battles 10
+```
+
+---
+
+## 다른 실행 방법
 
 ### 필요 라이브러리
 
 ```bash
-pip install matplotlib numpy pandas
-
-# 웹 대시보드를 쓸 때만
-pip install dash plotly
+pip install numpy                          # 실시간 시뮬레이터, 리플레이 생성
+pip install matplotlib networkx            # main_menu.py (데스크톱 시각화)
+pip install pandas seaborn dash plotly     # 밸런스 도구, 웹 대시보드
 ```
 
 ### 메인 프로그램
@@ -43,7 +203,7 @@ python main_menu.py
 | 3. PvP Visualization | 캐릭터 vs 캐릭터 전투 관전 |
 | 4. PvP Simulation | PvP 매치업 반복 분석 |
 
-빌드된 실행 파일은 `dist/SoulslikeCombatSimulator/SoulslikeCombatSimulator.exe` (빌드 방법: [docs/guides/EXE_빌드_가이드.md](docs/guides/EXE_빌드_가이드.md)).
+실행 파일(exe)은 저장소에 없으며 직접 빌드할 수 있습니다 (빌드 방법: [docs/guides/EXE_빌드_가이드.md](docs/guides/EXE_빌드_가이드.md)).
 
 ### 장비 vs 보스 분석
 
@@ -115,7 +275,7 @@ src/
   combat/      combat_simulator · damage_calculator · pvp_simulator
   utils/       data_driven_builders_v2 (보스 BT 빌더) · ai_decision_visualizer
   visualization/ soulslike_visualizer (4-Panel) · boss/pvp visualizer · ai_window_visualizer
-tools/         밸런스·분석 도구 (아래 참고)
+tools/         live_server (실시간 시뮬레이터) · build_viewer (리플레이) · 밸런스·분석 도구
 data/          character_stats · monster_stats · skills_v2 · skill_groups · items · armor_groups (.csv)
 docs/          설계/기술/가이드 문서, implementation_report.html (구현 점검 리포트)
 ```
@@ -130,10 +290,10 @@ docs/          설계/기술/가이드 문서, implementation_report.html (구�
 
 | 행동 | 수치 | 비고 |
 |---|---|---|
-| **Dodge** | i-frame 0.3s · 25 스태미나 · 쿨다운 0.8s | 무적 시간 동안 모든 공격 회피 |
-| **Parry** | 창 0.2s · 15 스태미나 · 쿨다운 1.5s | 창 안이면 무효화, 늦으면 **1.5배 피해 + 1.5s 스턴**. 패링 불가 공격에는 효과 없음 |
-| **Attack** | 50 데미지 · 20 스태미나 · 사거리 120 | 보스가 취약(Recovery/Gap) 상태면 **1.5배** |
-| **Stamina** | 최대 100 · 초당 20 회복 | **Idle 상태에서만** 회복 |
+| **Dodge** | i-frame 0.3s · 26 스태미나 · 쿨다운 0.8s | 무적 시간 동안 모든 공격 회피 |
+| **Parry** | 창 0.2s · 15 스태미나 · 쿨다운 1.55s | 창 안이면 무효화, 늦으면 **1.5배 피해 + 1.5s 스턴**. 패링 불가 공격에는 효과 없음 |
+| **Attack** | 54 데미지 · 20 스태미나 · 사거리 120 | 보스가 취약(Recovery/Gap) 상태면 **1.5배** |
+| **Stamina** | 최대 104 · 초당 21 회복 | **Idle 상태에서만** 회복 |
 
 ### 보스 공격 (data/skills_v2.csv)
 
@@ -150,6 +310,10 @@ docs/          설계/기술/가이드 문서, implementation_report.html (구�
 | Basic Swipe | 없음 | LOW | ×0.5 | 불가 | 0.4s (취약 아님) | Phase 1 |
 
 그 외 Spin Attack, Ground Pound, Dash Strike, Tail Swipe, Flame Breath, Ice Spikes, Charge Ram, Uppercut, Sweep Kick, Overhead Smash, Energy Blast 등 총 20종 공격 스킬이 있습니다.
+
+아래는 모든 공격의 구간 길이입니다. 파랑(예고)은 대응할 시간, 초록(빈틈)은 반격할 시간입니다.
+
+![보스 스킬과 콤보의 구간별 타이밍](docs/images/skill_timing.png)
 
 ### 콤보 (data/skill_groups.csv)
 
@@ -238,7 +402,11 @@ Player (src/entities/player_controller.py, Dodge/Parry/Attack)
 
 ---
 
-## 시각화
+## 데스크톱 시각화
+
+`python main_menu.py`의 1번 메뉴에서 볼 수 있는 matplotlib 화면입니다.
+
+![4-Panel 데스크톱 화면](docs/images/desktop_4panel.png)
 
 ### 4-Panel Display (`src/visualization/soulslike_visualizer.py`)
 
@@ -256,37 +424,6 @@ visualizer = SoulslikeVisualizer(boss, player, camera_smoothness=0.15)
 ```
 
 자세한 내용은 [docs/technical/CAMERA_SYSTEM.md](docs/technical/CAMERA_SYSTEM.md) 참고.
-
-### 브라우저 전투 리플레이 (`docs/battle_viewer.html`)
-
-실제 시뮬레이터(같은 엔티티·AI·dt 0.1)로 보스 × 캐릭터 전투를 돌리며 매 틱을 기록하고, 브라우저에서 재생합니다. matplotlib 없이 파일 하나로 열립니다.
-
-```bash
-python tools/build_viewer.py                  # 전 조합(15×10) 1전씩, 약 6 MB
-python tools/build_viewer.py --battles 3      # 조합당 3전
-python tools/build_viewer.py --boss cursed_knight --character tank --battles 10
-```
-
-- **아레나**: 위치, 보스 공격 사거리, 예고 위험도(색이 차오르는 링), 타격 순간, 빈틈(초록 링), 회피 잔상·무적, 패링 방패, 데미지 숫자, Phase 전환
-- **패널**: 보스 HP(Phase 경계 표시)·현재 **BT 노드**·**FSM 상태**, 플레이어 HP·스태미나·상태·회피/패링/피격/반격 횟수
-- **재생**: 0.5~8배속, 타임라인 탐색(피격·반격·Phase 표시), 한 틱씩 이동(`,` `.`), 게임 로그 동기화
-
-이 파일은 기록을 재생만 합니다. 스탯을 바꿔 가며 보려면 아래 실시간 모드를 쓰세요.
-
-### 실시간 시뮬레이터 (`tools/live_server.py`)
-
-같은 화면에 **스탯 편집 패널**이 붙은 버전입니다. 로컬 서버가 요청마다 실제 Python 엔진으로 전투를 계산합니다(1전 약 40 ms).
-
-```bash
-python tools/live_server.py              # http://127.0.0.1:8765 이 브라우저로 열림 (Ctrl+C 종료)
-```
-
-포트가 이미 사용 중이면 다음 빈 포트(8766, 8767, …)를 자동으로 씁니다. 실제 주소는 콘솔에 출력됩니다. 시작 포트는 `--port`로 바꿀 수 있습니다.
-
-- 보스 10개·캐릭터 14개 스탯과 AI 반응 성공률을 바꾸면 바로 다시 싸움 (자동 실행 끄기 가능)
-- 같은 시드로 다시 싸워 스탯 차이만 비교, 🎲 새 시드로 다른 판
-- **승률 측정**: 현재 값으로 N전(기본 50) → 결과가 "바꾼 값 / 승률" 기록표에 쌓임
-- 바꾼 값은 메모리에서만 쓰이고 CSV에는 저장되지 않음 (영구 반영은 `data/*.csv` 또는 `retune_balance.py`)
 
 ---
 
@@ -340,7 +477,9 @@ python tools/retune_balance.py characters --apply     # character_stats.csv 갱�
 |---|---|
 | 보스 평균 승률 | 일반 보스 61~70%, 입문 86%·87%, 엔드게임 43% |
 | 전체 평균 / 0%·100% 극단 조합 | 66% / 7% |
-| 캐릭터 평균 승률 | Master 79 · Rogue 74 · Tank 74 · Knight 71 · Speedster 67 · Parry Master 66 · Warrior 65 · Hunter 62 · Berserker 54 · Glass Cannon 50 |
+| 캐릭터 평균 승률 | Master 79 · Rogue 74 · Tank 73 · Knight 71 · Speedster 67 · Parry Master 66 · Warrior 65 · Hunter 62 · Berserker 53 · Glass Cannon 50 |
+
+![보스 × 캐릭터 승률 히트맵](docs/images/winrate_heatmap.png)
 
 재조정 전에는 Knight 97% ~ Glass Cannon 30%였음. 백업(로컬 전용, 저장소에는 미포함): `data/*.csv.backup_*`.
 
@@ -379,6 +518,7 @@ python -m tools.build_report 20     # 빠르게
 ## 기술 스택
 
 - **Language**: Python 3.x
+- **Web**: Python 표준 라이브러리 HTTP 서버 + HTML Canvas / JavaScript (프레임워크 없음)
 - **Visualization**: Matplotlib (+ Dash/Plotly 대시보드)
 - **Data**: CSV, Pandas, NumPy
 - **Architecture**: OOP, Design Patterns

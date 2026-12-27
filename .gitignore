@@ -35,3 +35,6 @@ nul
 .claude/
 analysis_results/
 *.backup_*
+
+# README images
+!docs/images/*.png
